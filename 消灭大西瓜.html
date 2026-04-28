@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>消灭大西瓜：插画版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #f0f4f8;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    overflow: hidden; color: #333;
+  }
+  #game-wrapper {
+    position: relative; width: 100%; max-width: 420px;
+    aspect-ratio: 2 / 3; background: #ffffff;
+    border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    overflow: hidden; border: 4px solid #2c3e50;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* 顶部 UI 栏调整 */
+  #ui-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 14px 16px; /* 增加高度 */
+    background: linear-gradient(to bottom, rgba(255,255,255,0.98), rgba(255,255,255,0.85));
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 5; pointer-events: none;
+    border-bottom: 2px solid #ecf0f1;
+  }
+  .stat { font-size: 15px; font-weight: 800; color: #2c3e50; }
+  .stat span { color: #e74c3c; font-size: 18px; }
+
+  /* 危险线位置同步下移 */
+  #danger-line {
+    position: absolute; top: 110px; left: 0; right: 0;
+    height: 2px; background: transparent;
+    border-top: 3px dashed #e74c3c;
+    pointer-events: none; z-index: 4; animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+  #danger-line::after {
+    content: '⚠️ 危险线'; position: absolute; right: 10px; top: -22px;
+    font-size: 12px; color: #c0392b; font-weight: bold; background: #fff; padding: 0 4px;
+  }
+
+  .overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.95); backdrop-filter: blur(5px);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 20px; z-index: 10; transition: opacity 0.3s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+
+  h1 { font-size: 32px; margin-bottom: 4px; color: #2ecc71; text-shadow: 0 2px 0 #27ae60; }
+  .instructions {
+    background: #fff; padding: 16px 20px; border-radius: 12px;
+    font-size: 14px; line-height: 1.8; text-align: left; max-width: 280px;
+    border: 2px solid #ecf0f1; box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  .btn {
+    padding: 14px 36px; font-size: 18px; border: none; border-radius: 50px;
+    cursor: pointer; font-weight: 900; transition: all 0.2s; margin-top: 10px;
+    box-shadow: 0 4px 0 #27ae60;
+  }
+  .btn.start { background: #2ecc71; color: #fff; }
+  .btn.start:hover { background: #27ae60; transform: translateY(-2px); }
+  .btn.restart { background: #3498db; color: #fff; box-shadow: 0 4px 0 #2980b9; }
+  .btn.restart:hover { background: #2980b9; transform: translateY(-2px); }
+
+  #next-preview {
+    position: absolute; top: 60px; right: 16px; /* 位置微调 */
+    width: 54px; height: 54px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 4; border: 3px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  #next-preview canvas { border-radius: 50%; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
+  <div id="danger-line"></div>
+  <div id="ui-bar">
+    <div class="stat">🍉 消灭大西瓜</div>
+    <div class="stat">分数: <span id="score">0</span></div>
+  </div>
+  <div id="next-preview"></div>
+
+  <div class="overlay" id="start-overlay">
+    <h1>🍉 消灭大西瓜</h1>
+    <div class="instructions">
+      <b>📜 玩法说明：</b>
+      <ul>
+        <li>👈 左右移动控制西瓜掉落位置</li>
+        <li>👆 点击释放，相同西瓜碰撞合成</li>
+        <li>🔄 小西瓜 → 中西瓜 → 大西瓜...无限进化</li>
+        <li>🚫 堆积超过红线即游戏结束</li>
+      </ul>
+    </div>
+    <button class="btn start" id="start-btn">开始游戏</button>
+  </div>
+
+  <div class="overlay hidden" id="gameover-overlay">
+    <h1>💥 游戏结束</h1>
+    <div class="stat" style="font-size: 22px;">最终得分: <span id="final-score" style="color:#e74c3c; font-size: 26px;">0</span></div>
+    <div id="max-tier-msg" style="font-size: 14px; color: #7f8c8d; margin-top: -10px;"></div>
+    <button class="btn restart" id="restart-btn">再来一局</button>
+  </div>
+</div>
+
+<script>
+/**
+ * 🍉 消灭大西瓜：插画皮肤版
+ * 修复：解决顶部遮挡问题，统一命名为 Lv 格式
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const wrapper = document.getElementById('game-wrapper');
+const nextPreviewDiv = document.getElementById('next-preview');
+
+const previewCanvas = document.createElement('canvas');
+previewCanvas.width = 100; previewCanvas.height = 100;
+const pCtx = previewCanvas.getContext('2d');
+nextPreviewDiv.appendChild(previewCanvas);
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = wrapper.getBoundingClientRect();
+  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  return { w: rect.width, h: rect.height };
+}
+let size = resize();
+window.addEventListener('resize', () => size = resize());
+
+const CFG = {
+  GRAVITY: 0.42, DAMPING: 0.93, BOUNCE: 0.15,
+  ITERATIONS: 8, WALL: 6, DANGER_Y: 110, COOLDOWN: 280, MERGE_COOLDOWN: 0.18,
+  SPAWN_Y: 80 // 新生成 Y 坐标，确保在 UI 栏下方
+};
+
+// 动态配置生成
+function getMelonConfig(tier) {
+  const baseR = 14;
+  const growth = 1.2; // 稍微减小增长系数，让后期不会太大
+  const maxR = Math.min(size.w * 0.35, 70);
+  const r = Math.min(baseR * Math.pow(growth, tier), maxR);
+  const score = 20 * Math.pow(3, tier);
+
+  let skinHue = 145;
+  if (tier > 3) skinHue = 120;
+  if (tier > 6) skinHue = 40;
+  if (tier > 9) skinHue = 0;
+
+  const color = `hsl(${skinHue}, 75%, 50%)`;
+  const name = `Lv${tier + 1}瓜`;
+
+  return { name, r, score, color, label: `Lv${tier + 1}`, tier };
+}
+
+let unlockedTiers = [0, 1];
+let maxReachedTier = 0;
+let state = {
+  melons: [], score: 0, status: 'start',
+  preview: { x: 0, tier: 0, r: 0 },
+  gameOverTimer: 0, particles: [],
+  cooldown: 0, canDrop: true
+};
+
+let pointerDown = false;
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const x = e.touches ? e.touches[0].clientX : e.clientX;
+  const y = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: x - rect.left, y: y - rect.top };
+}
+function onDown(e) { e.preventDefault(); pointerDown = true; updatePreviewPos(e); }
+function onMove(e) { e.preventDefault(); if (state.status === 'play') updatePreviewPos(e); }
+function onUp(e) { e.preventDefault(); pointerDown = false; if (state.status === 'play' && state.canDrop) dropMelon(); }
+function updatePreviewPos(e) {
+  if (state.status !== 'play') return;
+  const pos = getPos(e);
+  state.preview.x = Math.max(CFG.WALL + state.preview.r, Math.min(size.w - CFG.WALL - state.preview.r, pos.x));
+}
+
+canvas.addEventListener('mousedown', onDown);
+canvas.addEventListener('mousemove', onMove);
+canvas.addEventListener('mouseup', onUp);
+canvas.addEventListener('mouseleave', onUp);
+canvas.addEventListener('touchstart', onDown, {passive:false});
+canvas.addEventListener('touchmove', onMove, {passive:false});
+canvas.addEventListener('touchend', onUp);
+
+function getRandomSpawnTier() {
+  const weights = unlockedTiers.map(t => Math.max(0.3, 50 * Math.pow(0.65, t)));
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < unlockedTiers.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return unlockedTiers[i];
+  }
+  return unlockedTiers[unlockedTiers.length - 1];
+}
+
+function dropMelon() {
+  const cfg = getMelonConfig(state.preview.tier);
+  state.melons.push({
+    x: state.preview.x, y: CFG.SPAWN_Y, // 使用固定高度生成，避免被遮挡
+    vx: 0, vy: 0,
+    r: cfg.r, tier: cfg.tier, age: 0, mergeCooldown: CFG.MERGE_COOLDOWN,
+    seedOffset: Math.random() * 1000
+  });
+  state.cooldown = CFG.COOLDOWN;
+  state.canDrop = false;
+  prepareNextPreview();
+}
+
+function prepareNextPreview() {
+  const tier = getRandomSpawnTier();
+  state.preview.tier = tier;
+  state.preview.r = getMelonConfig(tier).r;
+  updateUI();
+}
+
+function updatePhysics(dt) {
+  if (state.status !== 'play') return;
+  if (state.cooldown > 0) { state.cooldown -= dt * 1000; if (state.cooldown <= 0) { state.cooldown = 0; state.canDrop = true; } }
+
+  state.melons.forEach(m => {
+    m.mergeCooldown = Math.max(0, m.mergeCooldown - dt);
+    m.vy += CFG.GRAVITY; m.vx *= CFG.DAMPING; m.vy *= CFG.DAMPING;
+    m.x += m.vx; m.y += m.vy; m.age += dt;
+  });
+
+  for (let i = 0; i < CFG.ITERATIONS; i++) {
+    resolveWalls(); resolveCollisions(); checkMerges();
+  }
+  checkGameOver(dt); updateParticles(dt);
+}
+
+function resolveWalls() {
+  state.melons.forEach(m => {
+    if (m.y + m.r > size.h) { m.y = size.h - m.r; m.vy = -m.vy * CFG.BOUNCE; }
+    if (m.x - m.r < CFG.WALL) { m.x = CFG.WALL + m.r; m.vx = -m.vx * CFG.BOUNCE; }
+    if (m.x + m.r > size.w - CFG.WALL) { m.x = size.w - CFG.WALL - m.r; m.vx = -m.vx * CFG.BOUNCE; }
+  });
+}
+
+function resolveCollisions() {
+  for (let i = 0; i < state.melons.length; i++) {
+    for (let j = i + 1; j < state.melons.length; j++) {
+      const a = state.melons[i], b = state.melons[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = a.r + b.r;
+      if (a.tier === b.tier && dist < minDist + 1.5 && a.mergeCooldown <= 0 && b.mergeCooldown <= 0) continue;
+      if (dist < minDist && dist > 0.1) {
+        const overlap = minDist - dist;
+        const nx = dx / dist, ny = dy / dist;
+        const sep = overlap * 0.5;
+        a.x -= nx * sep; a.y -= ny * sep; b.x += nx * sep; b.y += ny * sep;
+        const dvx = a.vx - b.vx, dvy = a.vy - b.vy;
+        const vn = dvx * nx + dvy * ny;
+        if (vn < 0) { const imp = vn * CFG.BOUNCE; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
+      }
+    }
+  }
+}
+
+function checkMerges() {
+  let merged = true;
+  while (merged) {
+    merged = false; let removed = new Set(); let newMelons = [];
+    for (let i = 0; i < state.melons.length; i++) {
+      if (removed.has(i)) continue;
+      for (let j = i + 1; j < state.melons.length; j++) {
+        if (removed.has(j)) continue;
+        const a = state.melons[i], b = state.melons[j];
+        if (a.tier !== b.tier || a.mergeCooldown > 0 || b.mergeCooldown > 0) continue;
+        if (Math.hypot(a.x - b.x, a.y - b.y) <= a.r + b.r + 1.5) {
+          removed.add(i); removed.add(j); merged = true;
+          const nextTier = a.tier + 1;
+          const cfg = getMelonConfig(nextTier);
+          const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+          newMelons.push({ x: midX, y: midY, vx: 0, vy: 0, r: cfg.r, tier: nextTier, age: 0, mergeCooldown: CFG.MERGE_COOLDOWN, seedOffset: Math.random()*1000 });
+          state.score += cfg.score; spawnParticles(midX, midY, '#e74c3c', 15);
+          if (!unlockedTiers.includes(nextTier)) unlockedTiers.push(nextTier);
+          if (nextTier > maxReachedTier) maxReachedTier = nextTier;
+          break;
+        }
+      }
+    }
+    if (newMelons.length) {
+      state.melons = state.melons.filter((_, idx) => !removed.has(idx));
+      state.melons.push(...newMelons); updateUI();
+    }
+  }
+}
+
+function checkGameOver(dt) {
+  let overThreshold = false;
+  for (const m of state.melons) {
+    if (m.y - m.r < CFG.DANGER_Y && Math.abs(m.vx) < 0.2 && Math.abs(m.vy) < 0.2 && m.age > 0.6) { overThreshold = true; break; }
+  }
+  state.gameOverTimer = overThreshold ? state.gameOverTimer + dt : 0;
+  if (state.gameOverTimer > 1.5) {
+    state.status = 'over';
+    document.getElementById('final-score').textContent = state.score.toLocaleString();
+    document.getElementById('max-tier-msg').textContent = maxReachedTier > 0 ? `🏆 最高合成: ${getMelonConfig(maxReachedTier).name}` : '继续加油！';
+    document.getElementById('gameover-overlay').classList.remove('hidden');
+  }
+}
+
+function updateParticles(dt) {
+  state.particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= dt * 2; p.size *= 0.95; });
+  state.particles = state.particles.filter(p => p.life > 0);
+}
+
+function spawnParticles(x, y, color, count = 10) {
+  for (let i = 0; i < count; i++) state.particles.push({ x, y, vx: (Math.random()-0.5)*8, vy: (Math.random()-0.5)*8, life: 1, size: 4+Math.random()*4, color });
+}
+
+function drawMelon(context, x, y, r, cfg, isPreview = false) {
+  context.save();
+  context.translate(x, y);
+
+  context.fillStyle = 'rgba(0,0,0,0.15)';
+  context.beginPath(); context.arc(2, 3, r, 0, Math.PI*2); context.fill();
+
+  context.fillStyle = cfg.color;
+  context.beginPath(); context.arc(0, 0, r, 0, Math.PI*2); context.fill();
+
+  context.fillStyle = '#ffffff';
+  context.beginPath(); context.arc(0, 0, r * 0.88, 0, Math.PI*2); context.fill();
+
+  const fruitR = r * 0.85;
+  const fruitGrad = context.createRadialGradient(-fruitR*0.2, -fruitR*0.2, fruitR*0.1, 0, 0, fruitR);
+  fruitGrad.addColorStop(0, '#ff9a9a');
+  fruitGrad.addColorStop(1, '#ff4757');
+  context.fillStyle = fruitGrad;
+  context.beginPath(); context.arc(0, 0, fruitR, 0, Math.PI*2); context.fill();
+
+  const seedCount = Math.max(6, Math.floor(r / 4));
+  context.fillStyle = '#2d3436';
+  for(let i=0; i<seedCount; i++) {
+    const angle = (i / seedCount) * Math.PI * 2 + cfg.seedOffset;
+    const dist = fruitR * (0.3 + Math.abs(Math.sin(i * 137.5)) * 0.6);
+    const sx = Math.cos(angle) * dist;
+    const sy = Math.sin(angle) * dist;
+    context.beginPath();
+    context.ellipse(sx, sy, r*0.06, r*0.03, angle, 0, Math.PI*2);
+    context.fill();
+  }
+
+  context.fillStyle = 'rgba(255, 100, 100, 0.2)';
+  context.beginPath(); context.ellipse(0, 0, r*0.1, r*0.5, 0, 0, Math.PI*2); context.fill();
+
+  // 绘制 Lv 标签
+  const fontSize = Math.min(r * 0.6, 16);
+  context.fillStyle = '#fff';
+  context.font = `bold ${fontSize}px 'Segoe UI', sans-serif`;
+  context.textAlign = 'center'; context.textBaseline = 'middle';
+  context.lineWidth = 3;
+  context.strokeStyle = 'rgba(0,0,0,0.5)'; // 加深描边
+  context.strokeText(cfg.label, 0, 0);
+  context.fillText(cfg.label, 0, 0);
+
+  context.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, size.w, size.h);
+
+  ctx.strokeStyle = 'rgba(0,0,0,0.03)'; ctx.lineWidth = 1;
+  for(let i=0; i<size.w; i+=30) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,size.h); ctx.stroke(); }
+  for(let i=0; i<size.h; i+=30) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(size.w,i); ctx.stroke(); }
+
+  state.melons.forEach(m => drawMelon(ctx, m.x, m.y, m.r, getMelonConfig(m.tier)));
+
+  state.particles.forEach(p => {
+    ctx.globalAlpha = p.life; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  if (state.status === 'play') {
+    ctx.save();
+    ctx.globalAlpha = state.canDrop ? 0.9 : 0.4;
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = 2;
+    // 虚线也调整起点
+    ctx.beginPath(); ctx.moveTo(state.preview.x, CFG.SPAWN_Y); ctx.lineTo(state.preview.x, size.h); ctx.stroke();
+    ctx.setLineDash([]);
+    // 预览西瓜位置调整
+    drawMelon(ctx, state.preview.x, CFG.SPAWN_Y, state.preview.r, getMelonConfig(state.preview.tier));
+    ctx.restore();
+  }
+  requestAnimationFrame(render);
+}
+
+function updateUI() {
+  document.getElementById('score').textContent = state.score.toLocaleString();
+  pCtx.clearRect(0, 0, 100, 100);
+  const cfg = getMelonConfig(state.preview.tier);
+  drawMelon(pCtx, 50, 50, Math.min(45, cfg.r), cfg);
+}
+
+function startGame() {
+  state = {
+    melons: [], score: 0, status: 'play',
+    preview: { x: size.w/2, tier: 0, r: getMelonConfig(0).r },
+    gameOverTimer: 0, particles: [], cooldown: 0, canDrop: true
+  };
+  unlockedTiers = [0, 1]; maxReachedTier = 0;
+  prepareNextPreview();
+  document.getElementById('start-overlay').classList.add('hidden');
+  document.getElementById('gameover-overlay').classList.add('hidden');
+}
+
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+
+let lastTime = 0;
+function loop(time) {
+  const dt = Math.min((time - lastTime) / 1000, 0.05);
+  lastTime = time;
+  updatePhysics(dt);
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+render();
+</script>
+</body>
+</html>

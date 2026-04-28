@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🍃 迷你农场 - 无缩放版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+            /* 关键：禁止双击缩放 */
+            touch-action: manipulation;
+        }
+        body {
+            background: #c8e8d6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            /* 防止手势缩放 */
+            touch-action: pan-x pan-y;
+        }
+        .game-box {
+            max-width: 1200px;
+            width: 100%;
+            background: #fef8e7;
+            border-radius: 40px;
+            padding: 20px;
+        }
+        .top {
+            background: #2d3e2b;
+            padding: 15px 20px;
+            border-radius: 30px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .coin {
+            background: #ffde9c;
+            padding: 8px 25px;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .reset-btn {
+            background: #e9c46a;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .main {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .farm {
+            flex: 2;
+            background: #e9f5e3;
+            border-radius: 30px;
+            padding: 20px;
+            min-width: 280px;
+        }
+        .shop {
+            flex: 1;
+            background: #fff6e5;
+            border-radius: 30px;
+            padding: 20px;
+            min-width: 250px;
+            /* 保证右侧区域可见 */
+            overflow-y: auto;
+            max-height: 600px;
+        }
+        .plots {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        @media (max-width: 700px) {
+            .plots {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        @media (max-width: 500px) {
+            .plots {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .plot {
+            background: #d9c294;
+            border-radius: 20px;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #8b6946;
+            touch-action: manipulation;
+        }
+        .plot.locked {
+            background: #aa9f7b;
+        }
+        .water-btn, .harvest-btn {
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 6px;
+            cursor: pointer;
+            touch-action: manipulation;
+            width: 90%;
+        }
+        .water-btn {
+            background: #3f8fcf;
+        }
+        .harvest-btn {
+            background: #f4a261;
+        }
+        /* 按钮点击效果 - 不缩放 */
+        .water-btn:active, .harvest-btn:active, .reset-btn:active, .buy-btn:active, .use-btn:active {
+            transform: scale(0.97);
+            transition: 0.02s;
+        }
+        .seed-item {
+            background: #f3ebd2;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .seed-item.selected {
+            border: 3px solid #e9b35f;
+            background: #fff0cf;
+        }
+        .need-water {
+            background: #e74c3c;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 15px;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+        .timer {
+            background: #a7c59b;
+            color: white;
+            padding: 3px 6px;
+            border-radius: 15px;
+            font-size: 10px;
+            margin-top: 4px;
+        }
+        h3 {
+            margin-bottom: 15px;
+            color: #4b6a3b;
+            font-size: 1.2rem;
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c5e2b;
+            color: #ffe3b0;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 1000;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        button, .plot, .seed-item {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .buy-btn, .use-btn {
+            background: #e9b35f;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-box" id="gameBox" style="display: none;">
+    <div class="top">
+        <div class="coin">🪙 <span id="coinAmount">500</span></div>
+        <button class="reset-btn" id="resetBtn">🌱 重置</button>
+    </div>
+    <div class="main">
+        <div class="farm">
+            <h3>🌾 我的农场</h3>
+            <div class="plots" id="plotsGrid"></div>
+        </div>
+        <div class="shop">
+            <h3>🌿 种子商店</h3>
+            <div id="shopList"></div>
+            <h3 style="margin-top: 20px;">🎒 我的背包</h3>
+            <div id="backpackList"></div>
+            <h3 style="margin-top: 20px;">🔓 土地解锁</h3>
+            <div id="landInfo" style="background:#efe3c9; padding:10px; border-radius:20px; font-size:14px;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" style="opacity:0;">✨ 提示</div>
+
+<!-- 开始弹窗 -->
+<div id="startOverlay" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:flex; justify-content:center; align-items:center; z-index:2000;">
+    <div style="background:#fff9f0; max-width:500px; width:90%; padding:25px; border-radius:50px; text-align:center; border:3px solid #e9c46a;">
+        <div style="display:flex; align-items:center; gap:15px; background:#e8f5e3; border-radius:50px; padding:12px; margin-bottom:20px;">
+            <div style="font-size:45px;">🐇</div>
+            <div style="text-align:left;"><strong>🌸 农场小兔</strong><br>欢迎来到你的迷你农场！</div>
+        </div>
+        <div style="text-align:left; background:#fff2e6; border-radius:30px; padding:15px; margin:15px 0;">
+            <div style="display:flex; gap:10px; margin-bottom:10px;">🌱 <strong>1. 播种：</strong>点击背包里的种子，再点击空白土地</div>
+            <div style="display:flex; gap:10px; margin-bottom:10px;">💧 <strong>2. 浇水：</strong>播种后土地会出现【💧浇水】蓝色按钮</div>
+            <div style="display:flex; gap:10px; margin-bottom:10px;">⏳ <strong>3. 等待：</strong>倒计时结束出现【💰收割】按钮</div>
+            <div style="display:flex; gap:10px;">💰 <strong>4. 收割：</strong>点击获得金币</div>
+        </div>
+        <button id="startBtn" style="background:#6fbf4c; border:none; padding:12px 30px; border-radius:50px; font-size:18px; font-weight:bold; color:white; cursor:pointer; touch-action:manipulation;">🌟 开始游戏 🌟</button>
+    </div>
+</div>
+
+<script>
+    const SEEDS = {
+        carrot: { name: "胡萝卜", emoji: "🥕", cost: 15, growSec: 8, reward: 35, unlock: 0 },
+        wheat: { name: "小麦", emoji: "🌾", cost: 35, growSec: 15, reward: 80, unlock: 180 },
+        pumpkin: { name: "南瓜", emoji: "🎃", cost: 80, growSec: 25, reward: 200, unlock: 500 },
+        melon: { name: "蜜瓜", emoji: "🍈", cost: 160, growSec: 38, reward: 420, unlock: 1100 }
+    };
+    const SEED_IDS = ["carrot", "wheat", "pumpkin", "melon"];
+    const TOTAL_PLOTS = 12;
+    const UNLOCK_PRICE = 380;
+
+    let coins = 500;
+    let unlockedSeeds = ["carrot"];
+    let unlockedPlots = 3;
+    let backpack = { carrot: 3, wheat: 0, pumpkin: 0, melon: 0 };
+    let plots = [];
+    let timers = {};
+    let selectedSeed = null;
+
+    function showToast(msg, isErr = false) {
+        let toast = document.getElementById("toast");
+        toast.style.opacity = "1";
+        toast.style.background = isErr ? "#a13e2d" : "#2c5e2b";
+        toast.innerText = msg;
+        setTimeout(() => toast.style.opacity = "0", 1800);
+    }
+
+    function saveGame() {
+        localStorage.setItem("simpleFarm2", JSON.stringify({
+            coins, unlockedSeeds, unlockedPlots, backpack,
+            plots: plots.map(p => ({ seedId: p.seedId, stage: p.stage, endTime: p.endTime, needWater: p.needWater }))
+        }));
+    }
+
+    function loadGame() {
+        let data = localStorage.getItem("simpleFarm2");
+        if (!data) return false;
+        try {
+            let d = JSON.parse(data);
+            coins = d.coins ?? 500;
+            unlockedSeeds = d.unlockedSeeds ?? ["carrot"];
+            unlockedPlots = d.unlockedPlots ?? 3;
+            backpack = d.backpack ?? { carrot: 3, wheat: 0, pumpkin: 0, melon: 0 };
+            if (d.plots && d.plots.length === TOTAL_PLOTS) {
+                for (let i = 0; i < TOTAL_PLOTS; i++) {
+                    let p = d.plots[i];
+                    plots[i] = {
+                        id: i, locked: i >= unlockedPlots,
+                        seedId: p?.seedId || null, stage: p?.stage || "empty",
+                        endTime: p?.endTime || 0, needWater: p?.needWater ?? false
+                    };
+                }
+            } else initPlots();
+            for (let i = 0; i < TOTAL_PLOTS; i++) plots[i].locked = i >= unlockedPlots;
+            return true;
+        } catch(e) { return false; }
+    }
+
+    function initPlots() {
+        plots = [];
+        for (let i = 0; i < TOTAL_PLOTS; i++) {
+            plots.push({ id: i, locked: i >= unlockedPlots, seedId: null, stage: "empty", endTime: 0, needWater: false });
+        }
+    }
+
+    function stopTimer(idx) { if (timers[idx]) { clearInterval(timers[idx]); delete timers[idx]; } }
+
+    function startTimer(idx) {
+        stopTimer(idx);
+        timers[idx] = setInterval(() => {
+            let p = plots[idx];
+            if (!p || p.locked || p.stage !== "seedling" || p.needWater) return;
+            if (Date.now() >= p.endTime) {
+                p.stage = "mature";
+                stopTimer(idx);
+                showToast(`🌱 ${SEEDS[p.seedId].name} 成熟啦！`);
+                renderAll();
+                saveGame();
+            }
+            renderAll();
+        }, 500);
+    }
+
+    function sow(idx, seedId) {
+        let p = plots[idx];
+        if (p.locked) { showToast("🔒 土地未解锁", true); return false; }
+        if (p.stage !== "empty") { showToast("已有作物，先收割", true); return false; }
+        if ((backpack[seedId] || 0) <= 0) { showToast("背包没有种子", true); return false; }
+        backpack[seedId]--;
+        p.seedId = seedId;
+        p.stage = "seedling";
+        p.needWater = true;
+        p.endTime = 0;
+        renderAll();
+        saveGame();
+        showToast(`🌱 播种成功！点击蓝色【浇水】按钮`);
+        return true;
+    }
+
+    function waterPlot(idx) {
+        let p = plots[idx];
+        if (p.locked) { showToast("土地未解锁", true); return; }
+        if (p.stage !== "seedling") { showToast("只有幼苗需要浇水", true); return; }
+        if (!p.needWater) { showToast("已经浇过水了", false); return; }
+        p.needWater = false;
+        p.endTime = Date.now() + SEEDS[p.seedId].growSec * 1000;
+        showToast(`💧 浇水成功！${SEEDS[p.seedId].growSec}秒后成熟`);
+        startTimer(idx);
+        renderAll();
+        saveGame();
+    }
+
+    function harvest(idx) {
+        let p = plots[idx];
+        if (p.locked) return;
+        if (p.stage !== "mature") { showToast("还没成熟", true); return; }
+        coins += SEEDS[p.seedId].reward;
+        p.seedId = null;
+        p.stage = "empty";
+        p.needWater = false;
+        p.endTime = 0;
+        stopTimer(idx);
+        renderAll();
+        showToast(`💰 +${SEEDS[p.seedId].reward}金币！`);
+        saveGame();
+    }
+
+    function unlockLand() {
+        if (unlockedPlots >= TOTAL_PLOTS) { showToast("所有土地已解锁", false); return; }
+        if (coins < UNLOCK_PRICE) { showToast(`金币不足 ${UNLOCK_PRICE}`, true); return; }
+        coins -= UNLOCK_PRICE;
+        unlockedPlots++;
+        for (let i = 0; i < TOTAL_PLOTS; i++) {
+            plots[i].locked = i >= unlockedPlots;
+            if (plots[i].locked) { stopTimer(i); plots[i].seedId = null; plots[i].stage = "empty"; }
+        }
+        renderAll();
+        showToast(`🎉 解锁第${unlockedPlots}块土地！`);
+        saveGame();
+    }
+
+    function buySeed(seedId) {
+        let s = SEEDS[seedId];
+        if (!unlockedSeeds.includes(seedId)) {
+            if (coins >= s.unlock) { coins -= s.unlock; unlockedSeeds.push(seedId); showToast(`🔓 解锁 ${s.name}！`); renderAll(); saveGame(); }
+            else showToast(`需要 ${s.unlock} 金币解锁`, true);
+            return;
+        }
+        if (coins >= s.cost) { coins -= s.cost; backpack[seedId]++; showToast(`🛒 购买 +1 ${s.name}`); renderAll(); saveGame(); }
+        else showToast(`金币不足 ${s.cost}`, true);
+    }
+
+    function selectSeed(seedId) {
+        if (selectedSeed === seedId) { selectedSeed = null; showToast("取消选中"); }
+        else if ((backpack[seedId] || 0) > 0) { selectedSeed = seedId; showToast(`🌱 已选中 ${SEEDS[seedId].name}，点击空白土地播种`); }
+        else showToast("背包没有种子", true);
+        renderAll();
+    }
+
+    function renderAll() {
+        let grid = document.getElementById("plotsGrid");
+        grid.innerHTML = "";
+        for (let i = 0; i < TOTAL_PLOTS; i++) {
+            let p = plots[i];
+            let div = document.createElement("div");
+            div.className = `plot ${p.locked ? "locked" : ""}`;
+            if (p.locked) {
+                div.innerHTML = `<div style="font-size:30px;">🔒</div><div>💰${UNLOCK_PRICE}</div><button style="background:#d9a13b; border:none; padding:5px 12px; border-radius:20px; margin-top:5px;">解锁</button>`;
+                div.querySelector("button").onclick = (e) => { e.stopPropagation(); unlockLand(); };
+            } else {
+                if (p.stage === "empty") {
+                    div.innerHTML = `<div style="font-size:32px;">🟫</div><div style="font-size:12px;">空闲土地</div>${selectedSeed ? '<div style="background:#e9b35f; padding:3px 8px; border-radius:20px; font-size:11px;">✨点击播种</div>' : '<div style="font-size:10px;">🌾点我播种</div>'}`;
+                    div.onclick = () => { if (selectedSeed && backpack[selectedSeed] > 0) { sow(i, selectedSeed); selectedSeed = null; } else showToast("请先在背包选择种子", true); };
+                } else if (p.stage === "seedling") {
+                    let s = SEEDS[p.seedId];
+                    if (p.needWater) {
+                        div.innerHTML = `<div style="font-size:32px;">🌱 ${s.emoji}</div><div style="font-size:11px;">${s.name}</div><div style="background:#e74c3c; color:white; padding:2px 6px; border-radius:12px; font-size:10px;">💧 需要浇水</div><button class="water-btn">💧 浇水</button>`;
+                        let btn = div.querySelector(".water-btn");
+                        btn.onclick = (e) => { e.stopPropagation(); waterPlot(i); };
+                    } else {
+                        let remain = Math.ceil(Math.max(0, p.endTime - Date.now()) / 1000);
+                        div.innerHTML = `<div style="font-size:32px;">🌱 ${s.emoji}</div><div style="font-size:11px;">${s.name}</div><div class="timer">⏳ ${remain}秒</div>`;
+                    }
+                } else if (p.stage === "mature") {
+                    let s = SEEDS[p.seedId];
+                    div.innerHTML = `<div style="font-size:35px;">✨ ${s.emoji}</div><div style="font-size:11px;">${s.name} 成熟</div><button class="harvest-btn">💰 收割 +${s.reward}</button>`;
+                    let btn = div.querySelector(".harvest-btn");
+                    btn.onclick = (e) => { e.stopPropagation(); harvest(i); };
+                }
+            }
+            grid.appendChild(div);
+        }
+
+        let shopHtml = "";
+        for (let id of SEED_IDS) {
+            let s = SEEDS[id];
+            let unlocked = unlockedSeeds.includes(id);
+            shopHtml += `<div class="seed-item"><div><strong>${s.emoji} ${s.name}</strong><br><small>🌱${s.growSec}s 💰售${s.reward}</small></div><button class="buy-btn">${unlocked ? `🛒 ${s.cost}` : `🔓 ${s.unlock}`}</button></div>`;
+        }
+        document.getElementById("shopList").innerHTML = shopHtml;
+        document.querySelectorAll(".buy-btn").forEach((btn, idx) => { btn.onclick = () => buySeed(SEED_IDS[idx]); });
+
+        let packHtml = "";
+        for (let id of SEED_IDS) {
+            let cnt = backpack[id] || 0;
+            if (unlockedSeeds.includes(id) || cnt > 0) {
+                packHtml += `<div class="seed-item ${selectedSeed === id ? 'selected' : ''}"><span>${SEEDS[id].emoji} ${SEEDS[id].name} x ${cnt}</span><button class="use-btn">🌱 播种</button></div>`;
+            }
+        }
+        document.getElementById("backpackList").innerHTML = packHtml || "<div>✨ 暂无种子</div>";
+        document.querySelectorAll(".use-btn").forEach((btn, idx) => { let id = SEED_IDS[idx]; btn.onclick = () => selectSeed(id); });
+
+        document.getElementById("coinAmount").innerText = Math.floor(coins);
+        let left = TOTAL_PLOTS - unlockedPlots;
+        document.getElementById("landInfo").innerHTML = left > 0 ? `🔓 第${unlockedPlots+1}块土地 ${UNLOCK_PRICE}金币 ${coins>=UNLOCK_PRICE?"✅可解锁":"💰不足"}` : "🎉 所有土地已解锁";
+    }
+
+    function resetGame() {
+        if (confirm("重置会丢失所有进度，确定吗？")) {
+            localStorage.removeItem("simpleFarm2");
+            coins = 500; unlockedSeeds = ["carrot"]; unlockedPlots = 3;
+            backpack = { carrot: 3, wheat: 0, pumpkin: 0, melon: 0 };
+            selectedSeed = null; initPlots();
+            for (let k in timers) clearInterval(timers[k]); timers = {};
+            renderAll(); showToast("农场已重置");
+        }
+    }
+
+    function startGame() {
+        document.getElementById("startOverlay").style.display = "none";
+        document.getElementById("gameBox").style.display = "block";
+        if (!loadGame()) { initPlots(); saveGame(); }
+        for (let i = 0; i < TOTAL_PLOTS; i++) {
+            let p = plots[i];
+            if (!p.locked && p.seedId && p.stage === "seedling" && !p.needWater && p.endTime > Date.now()) startTimer(i);
+        }
+        renderAll();
+        document.getElementById("resetBtn").onclick = resetGame;
+    }
+
+    document.getElementById("startBtn").onclick = startGame;
+
+    // 彻底禁用页面缩放（针对移动端）
+    document.addEventListener('touchstart', function(e) {
+        if (e.touches.length > 1) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+
+    document.addEventListener('gesturestart', function(e) {
+        e.preventDefault();
+    });
+
+    // 防止双击缩放
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', function(e) {
+        let now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+            e.preventDefault();
+        }
+        lastTouchEnd = now;
+    }, false);
+</script>
+</body>
+</html>

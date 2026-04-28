@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>🍬 马卡龙2048 · 软萌数字合成</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 10% 30%, #FDEFF2, #FCE7F3);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Quicksand', 'Segoe UI', 'Poppins', system-ui, -apple-system, sans-serif;
+      padding: 24px;
+      position: relative;
+    }
+
+    /* 装饰小圆点背景 */
+    body::before {
+      content: '';
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background-image: radial-gradient(#FFCCE0 1.2px, transparent 1.2px);
+      background-size: 28px 28px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .game-wrapper {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 250, 245, 0.7);
+      backdrop-filter: blur(8px);
+      border-radius: 68px;
+      padding: 28px 26px 36px;
+      box-shadow: 0 20px 40px rgba(180, 100, 150, 0.15), inset 0 1px 2px rgba(255, 255, 250, 0.8);
+      border: 1px solid rgba(255, 220, 235, 0.6);
+    }
+
+    .game-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    /* 头部区域：得分卡 + 最高分 */
+    .stats-panel {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      width: 100%;
+    }
+
+    .stat-card {
+      background: rgba(255, 248, 240, 0.9);
+      backdrop-filter: blur(4px);
+      border-radius: 48px;
+      padding: 12px 28px;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(210, 140, 180, 0.1);
+      border: 1px solid #FFE2F0;
+      min-width: 130px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      color: #E6A2C9;
+      font-weight: 700;
+    }
+
+    .stat-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #F4A2C6;
+      line-height: 1.2;
+      text-shadow: 0 1px 2px white;
+    }
+
+    /* 游戏棋盘 — 马卡龙软糖质感 */
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      background: #FCE8F2;
+      padding: 18px;
+      border-radius: 48px;
+      box-shadow: inset 0 0 0 2px #FFF8F0, 0 12px 28px rgba(0, 0, 0, 0.05);
+      width: min(480px, 85vw);
+      aspect-ratio: 1 / 1;
+    }
+
+    .tile {
+      aspect-ratio: 1 / 1;
+      background: #FFFBF7;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(min(5vw, 28px));
+      font-weight: 800;
+      transition: all 0.12s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      box-shadow: 0 6px 12px rgba(150, 100, 130, 0.08);
+      color: #9B6A8C;
+      font-family: inherit;
+    }
+
+    /* 马卡龙色块扩展 */
+    .tile-2 { background: #FFEBF3; color: #E6A2C9; box-shadow: 0 4px 8px #FFD9EA; }
+    .tile-4 { background: #FFE0F0; color: #DD94C2; }
+    .tile-8 { background: #FAD0E8; color: #D480B5; }
+    .tile-16 { background: #F5C2E0; color: #C96CA8; }
+    .tile-32 { background: #F0B2D8; color: #BE5A9B; }
+    .tile-64 { background: #EAA0CE; color: #B3498F; }
+    .tile-128 { background: #E38EC4; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.1); font-size: 1.8rem; }
+    .tile-256 { background: #DD7CBA; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .tile-512 { background: #D76AB0; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    .tile-1024 { background: #D158A6; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.1); font-size: 1.6rem; }
+    .tile-2048 { background: linear-gradient(135deg, #FFAAD6, #F588C0); color: white; text-shadow: 0 2px 5px rgba(0,0,0,0.1); font-size: 1.7rem; }
+    .tile-super { background: linear-gradient(135deg, #FF88C8, #E86AB0); color: white; text-shadow: 0 2px 6px rgba(0,0,0,0.15); font-size: 1.5rem; }
+
+    /* 按钮区域 */
+    .action-bar {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .cute-btn {
+      background: linear-gradient(95deg, #FFE0EF, #FFD5E8);
+      border: none;
+      padding: 10px 28px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #B9628F;
+      cursor: pointer;
+      transition: 0.12s linear;
+      box-shadow: 0 4px 0 #D9AFC8;
+      font-family: inherit;
+      backdrop-filter: blur(2px);
+    }
+
+    .cute-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #D9AFC8;
+    }
+
+    .tips {
+      font-size: 0.7rem;
+      color: #D8A9CD;
+      text-align: center;
+      background: rgba(255, 240, 245, 0.5);
+      padding: 6px 18px;
+      border-radius: 60px;
+      backdrop-filter: blur(2px);
+    }
+
+    /* 弹窗风格 — 马卡龙柔雾 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 240, 245, 0.94);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      background: #FFFEF9;
+      max-width: 380px;
+      width: 85%;
+      padding: 32px 26px;
+      border-radius: 64px;
+      text-align: center;
+      border: 2px solid #FFD9EA;
+      box-shadow: 0 28px 40px rgba(170, 100, 130, 0.2);
+    }
+
+    .modal-card h2 {
+      color: #E2A1C8;
+      font-size: 1.8rem;
+      margin-bottom: 16px;
+    }
+
+    .rule-list {
+      text-align: left;
+      margin: 20px 0;
+      padding-left: 20px;
+      color: #B87BA8;
+      font-weight: 600;
+      line-height: 1.7;
+    }
+
+    .confirm-btn {
+      background: #FFDAEC;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 60px;
+      font-weight: bold;
+      font-size: 1rem;
+      color: #AD6C93;
+      margin-top: 12px;
+      cursor: pointer;
+      width: 80%;
+      box-shadow: 0 3px 0 #DFAFCD;
+      transition: 0.05s linear;
+    }
+
+    .confirm-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #DFAFCD;
+    }
+
+    /* 游戏结束弹窗 */
+    .gameover-card {
+      background: #FFFEF9;
+      padding: 32px 28px;
+      border-radius: 64px;
+      text-align: center;
+      border: 2px solid #FFD9EA;
+      width: 85%;
+      max-width: 340px;
+    }
+
+    .gameover-card h3 {
+      color: #E6A2C9;
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+    }
+
+    .final-score {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #F4A2C6;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <div class="game-container">
+    <div class="stats-panel">
+      <div class="stat-card">
+        <div class="stat-label">🍬 当前甜分</div>
+        <div class="stat-number" id="score">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">🏆 最高甜分</div>
+        <div class="stat-number" id="high-score">0</div>
+      </div>
+    </div>
+
+    <div id="game-board"></div>
+
+    <div class="action-bar">
+      <button class="cute-btn" id="new-game-btn">🍰 新的一局</button>
+      <button class="cute-btn" id="undo-btn">🎀 撤销一步</button>
+    </div>
+    <div class="tips">🎮 方向键 / WASD 移动数字块 | 相同数字甜蜜合成 🍬</div>
+  </div>
+</div>
+
+<!-- 规则弹窗 -->
+<div id="rule-modal" class="modal-overlay">
+  <div class="modal-card">
+    <h2>🍬 马卡龙2048·物语</h2>
+    <div class="rule-list">
+      <p>🎀 方向键 【←】【→】【↑】【↓】 或 WASD 移动方块</p>
+      <p>✨ 相同数字的软糖相碰 → 合并成更大的数字</p>
+      <p>🍰 每次移动后随机生成 2 或 4 的新糖块</p>
+      <p>🌟 合成 2048 即达成糖果传奇！</p>
+      <p>💖 无法移动时游戏结束，最高分会自动保存</p>
+    </div>
+    <button class="confirm-btn" id="close-rule">🍭 开始消糖之旅 🍭</button>
+  </div>
+</div>
+
+<!-- 游戏结束弹窗 -->
+<div id="game-over" class="modal-overlay hidden">
+  <div class="gameover-card">
+    <h3>🍬 游戏结束 🍬</h3>
+    <div class="final-score" id="final-score">0</div>
+    <p style="color:#B87BA8; margin-bottom: 14px;">🎀 最高甜分 <span id="high-score-show" style="font-weight:800;">0</span></p>
+    <button class="cute-btn" id="restart-btn" style="background:#FFDAEC; color:#AD6C93;">✨ 再来一局 ✨</button>
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ---------- DOM 元素 ----------
+    const gameBoard = document.getElementById('game-board');
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('high-score');
+    const ruleModal = document.getElementById('rule-modal');
+    const closeRuleBtn = document.getElementById('close-rule');
+    const newGameBtn = document.getElementById('new-game-btn');
+    const undoBtn = document.getElementById('undo-btn');
+    const gameOverModal = document.getElementById('game-over');
+    const finalScoreEl = document.getElementById('final-score');
+    const highScoreShowEl = document.getElementById('high-score-show');
+    const restartBtn = document.getElementById('restart-btn');
+
+    // ---------- 游戏变量 ----------
+    let board = [];
+    let score = 0;
+    let highScore = localStorage.getItem('cute2048Score') ? parseInt(localStorage.getItem('cute2048Score')) : 0;
+    let history = [];     // 存储历史状态 { board, score }
+    let gameActive = true;
+
+    highScoreEl.innerText = highScore;
+    highScoreShowEl.innerText = highScore;
+
+    // ---------- 辅助函数 ----------
+    function cloneBoard() {
+      return board.map(row => [...row]);
+    }
+
+    function saveState() {
+      history.push({
+        board: cloneBoard(),
+        score: score
+      });
+      // 限制历史长度最多8步
+      while (history.length > 8) history.shift();
+    }
+
+    function updateScoreUI() {
+      scoreEl.innerText = score;
+      if (score > highScore) {
+        highScore = score;
+        highScoreEl.innerText = highScore;
+        highScoreShowEl.innerText = highScore;
+        localStorage.setItem('cute2048Score', highScore);
+      }
+    }
+
+    // 随机添加新块 (2 或 4)
+    function addRandomTile() {
+      const emptyCells = [];
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          if (board[i][j] === 0) emptyCells.push([i, j]);
+        }
+      }
+      if (emptyCells.length === 0) return;
+      const [row, col] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      board[row][col] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    // 渲染棋盘 (带动画类)
+    function renderBoard() {
+      gameBoard.innerHTML = '';
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          const val = board[i][j];
+          const tile = document.createElement('div');
+          tile.classList.add('tile');
+          if (val !== 0) {
+            tile.textContent = val;
+            if (val >= 2048) tile.classList.add('tile-super');
+            else tile.classList.add(`tile-${val}`);
+          } else {
+            tile.style.background = '#FFFBF5';
+          }
+          gameBoard.appendChild(tile);
+        }
+      }
+    }
+
+    // 核心移动逻辑 (向左) —— 返回是否产生移动/合并
+    function moveLeft() {
+      let moved = false;
+      for (let row = 0; row < 4; row++) {
+        let line = board[row].filter(v => v !== 0);
+        for (let i = 0; i < line.length - 1; i++) {
+          if (line[i] === line[i + 1]) {
+            line[i] *= 2;
+            score += line[i];
+            line.splice(i + 1, 1);
+            moved = true;
+          }
+        }
+        while (line.length < 4) line.push(0);
+        if (JSON.stringify(board[row]) !== JSON.stringify(line)) moved = true;
+        board[row] = line;
+      }
+      return moved;
+    }
+
+    function moveRight() {
+      let moved = false;
+      for (let row = 0; row < 4; row++) {
+        let line = board[row].filter(v => v !== 0);
+        for (let i = line.length - 1; i > 0; i--) {
+          if (line[i] === line[i - 1]) {
+            line[i] *= 2;
+            score += line[i];
+            line.splice(i - 1, 1);
+            moved = true;
+          }
+        }
+        while (line.length < 4) line.unshift(0);
+        if (JSON.stringify(board[row]) !== JSON.stringify(line)) moved = true;
+        board[row] = line;
+      }
+      return moved;
+    }
+
+    function moveUp() {
+      let moved = false;
+      for (let col = 0; col < 4; col++) {
+        let column = [];
+        for (let row = 0; row < 4; row++) {
+          if (board[row][col] !== 0) column.push(board[row][col]);
+        }
+        for (let i = 0; i < column.length - 1; i++) {
+          if (column[i] === column[i + 1]) {
+            column[i] *= 2;
+            score += column[i];
+            column.splice(i + 1, 1);
+            moved = true;
+          }
+        }
+        while (column.length < 4) column.push(0);
+        for (let row = 0; row < 4; row++) {
+          if (board[row][col] !== column[row]) moved = true;
+          board[row][col] = column[row];
+        }
+      }
+      return moved;
+    }
+
+    function moveDown() {
+      let moved = false;
+      for (let col = 0; col < 4; col++) {
+        let column = [];
+        for (let row = 0; row < 4; row++) {
+          if (board[row][col] !== 0) column.push(board[row][col]);
+        }
+        for (let i = column.length - 1; i > 0; i--) {
+          if (column[i] === column[i - 1]) {
+            column[i] *= 2;
+            score += column[i];
+            column.splice(i - 1, 1);
+            moved = true;
+          }
+        }
+        while (column.length < 4) column.unshift(0);
+        for (let row = 0; row < 4; row++) {
+          if (board[row][col] !== column[row]) moved = true;
+          board[row][col] = column[row];
+        }
+      }
+      return moved;
+    }
+
+    // 检查是否可移动 (游戏结束判定)
+    function isGameOver() {
+      // 有空位就没结束
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          if (board[i][j] === 0) return false;
+        }
+      }
+      // 检查相邻相同
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          const v = board[i][j];
+          if ((j < 3 && board[i][j+1] === v) || (i < 3 && board[i+1][j] === v)) return false;
+        }
+      }
+      return true;
+    }
+
+    // 处理移动 (封装移动逻辑 + 生成新块 + 检查结束)
+    function performMove(moveFunc) {
+      if (!gameActive) return false;
+      saveState();
+      const oldBoard = cloneBoard();
+      const oldScore = score;
+      const moved = moveFunc();
+      if (moved) {
+        addRandomTile();
+        updateScoreUI();
+        renderBoard();
+        if (isGameOver()) {
+          gameActive = false;
+          finalScoreEl.innerText = score;
+          highScoreShowEl.innerText = highScore;
+          gameOverModal.classList.remove('hidden');
+        }
+        return true;
+      } else {
+        // 无移动，撤销本次保存的无效状态
+        history.pop();
+        return false;
+      }
+    }
+
+    // 撤销
+    function undoMove() {
+      if (!gameActive) return;
+      if (history.length === 0) return;
+      const last = history.pop();
+      board = last.board;
+      score = last.score;
+      updateScoreUI();
+      renderBoard();
+      // 撤销后若之前游戏结束标志被重置，重新激活
+      if (!isGameOver()) gameActive = true;
+      else if (gameActive === false && !isGameOver()) gameActive = true;
+    }
+
+    // 重置 / 新游戏
+    function newGame() {
+      board = [
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0]
+      ];
+      score = 0;
+      gameActive = true;
+      history = [];
+      updateScoreUI();
+      addRandomTile();
+      addRandomTile();
+      renderBoard();
+      // 关闭游戏结束弹窗
+      gameOverModal.classList.add('hidden');
+    }
+
+    // 初始化 (首次启动)
+    function initGame() {
+      board = [
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0]
+      ];
+      score = 0;
+      gameActive = true;
+      history = [];
+      updateScoreUI();
+      addRandomTile();
+      addRandomTile();
+      renderBoard();
+    }
+
+    // ---------- 键盘控制 ----------
+    function handleKeydown(e) {
+      if (!gameActive) return;
+      const key = e.key;
+      let movedFlag = false;
+      switch (key) {
+        case 'ArrowLeft': case 'a': case 'A':
+          movedFlag = performMove(moveLeft);
+          break;
+        case 'ArrowRight': case 'd': case 'D':
+          movedFlag = performMove(moveRight);
+          break;
+        case 'ArrowUp': case 'w': case 'W':
+          movedFlag = performMove(moveUp);
+          break;
+        case 'ArrowDown': case 's': case 'S':
+          movedFlag = performMove(moveDown);
+          break;
+        default: return;
+      }
+      if (movedFlag) e.preventDefault();
+    }
+
+    // ---------- 事件绑定 ----------
+    window.addEventListener('keydown', handleKeydown);
+
+    newGameBtn.addEventListener('click', () => {
+      newGame();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      undoMove();
+    });
+
+    // 规则弹窗关闭
+    closeRuleBtn.addEventListener('click', () => {
+      ruleModal.classList.add('hidden');
+      initGame();   // 用户点击开始后初始化游戏
+    });
+
+    // 游戏结束弹窗的重新开始
+    restartBtn.addEventListener('click', () => {
+      gameOverModal.classList.add('hidden');
+      newGame();
+    });
+
+    // 确保首次显示规则弹窗，游戏未开始时不可移动
+    ruleModal.classList.remove('hidden');
+    gameActive = false;   // 未确认规则之前不能移动
+    // 覆盖initGame先占位
+    board = [
+      [0,0,0,0],
+      [0,0,0,0],
+      [0,0,0,0],
+      [0,0,0,0]
+    ];
+    renderBoard();
+    // 在closeRuleBtn时重新激活游戏（调用initGame内部设置gameActive = true）
+    // 修改 newGame 内也设置 gameActive = true;
+    const originalInit = initGame;
+    window.initGame = initGame;
+    // 因为在closeRuleBtn里调用了 initGame, 需要保证 gameActive 设为 true。
+    // 补丁: 重写initGame确保激活
+    window.initGame = function() {
+      board = [
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0]
+      ];
+      score = 0;
+      gameActive = true;
+      history = [];
+      updateScoreUI();
+      addRandomTile();
+      addRandomTile();
+      renderBoard();
+    };
+    // 同时 newGame 里也要设置 gameActive = true (已经做了)
+    // 为了防止冲突，重新绑定 closeRuleBtn 事件
+    closeRuleBtn.onclick = () => {
+      ruleModal.classList.add('hidden');
+      gameActive = true;    // 手动激活
+      window.initGame();
+    };
+    // 确保新游戏重置状态
+    newGameBtn.onclick = () => {
+      gameActive = true;
+      newGame();
+    };
+    // 重启弹窗
+    restartBtn.onclick = () => {
+      gameOverModal.classList.add('hidden');
+      gameActive = true;
+      newGame();
+    };
+    // 手动调用一次以避免状态错误
+    // 初始展示规则时，棋盘显示空白 (已渲染)
+    renderBoard();
+    // 防止未关闭规则前键盘移动
+    // 在键盘事件最上层增加条件
+    window.removeEventListener('keydown', handleKeydown);
+    window.addEventListener('keydown', (e) => {
+      if (ruleModal && !ruleModal.classList.contains('hidden')) return;
+      if (gameOverModal && !gameOverModal.classList.contains('hidden')) return;
+      handleKeydown(e);
+    });
+  })();
+</script>
+</body>
+</html>

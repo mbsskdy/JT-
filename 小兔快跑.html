@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🐇 小兔快跑 · 平衡版</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      min-height: 100vh; background: linear-gradient(160deg, #d9f2d9 0%, #b8e0b8 100%);
+      display: flex; justify-content: center; align-items: center;
+      font-family: system-ui, -apple-system, sans-serif; flex-direction: column; gap: 16px; padding: 16px;
+    }
+    .game-wrap { position: relative; width: 100%; max-width: 720px; }
+    .ui-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fff8f0; padding: 8px 16px; border-radius: 50px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.06); margin-bottom: 10px;
+    }
+    .score-box { background: #ffe8cc; padding: 6px 18px; border-radius: 30px; font-weight: 800; color: #5c4a2a; font-size: 1.1rem; }
+    .inv-track { width: 160px; height: 8px; background: #e8d9c5; border-radius: 10px; overflow: hidden; }
+    #invFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffd166, #ef8a35); border-radius: 10px; transition: width 0.1s linear; }
+
+    .arena {
+      position: relative; width: 100%; aspect-ratio: 2.8/1;
+      background: linear-gradient(180deg, #c4e8f7 0%, #e8f7ff 60%, #d1f0c4 100%);
+      border-radius: 28px; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+      border: 3px solid #fff; touch-action: manipulation; cursor: pointer;
+    }
+    .ground { position: absolute; bottom: 0; width: 100%; height: 45px; background: #7cb342; }
+    .ground::before { content:''; position:absolute; top:0; left:0; width:100%; height:6px; background:#9ccc65; }
+
+    #rabbit {
+      position: absolute; left: 12%; bottom: 45px; width: 42px; height: 42px;
+      z-index: 10; filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.15));
+    }
+    .rabbit-inv { animation: pulseInv 0.15s infinite alternate; }
+    @keyframes pulseInv { 0% { filter: drop-shadow(0 0 6px gold) brightness(1.05); } 100% { filter: drop-shadow(0 0 12px #ff9800) brightness(1.15); } }
+
+    .obstacle, .powerup { position: absolute; bottom: 45px; z-index: 5; display: flex; justify-content: center; align-items: flex-end; }
+    .obstacle { font-size: 32px; line-height: 1; width: 30px; height: 38px; }
+    .powerup { font-size: 26px; animation: bob 0.5s ease-in-out infinite alternate; }
+    .powerup.carrot { font-size: 24px; bottom: 55px; }
+    .powerup.star { font-size: 22px; bottom: 70px; }
+    @keyframes bob { 0% { transform: translateY(0); } 100% { transform: translateY(-6px); } }
+
+    .tip { text-align: center; font-size: 0.8rem; color: #6b5a42; background: #fff; padding: 6px 14px; border-radius: 20px; margin-top: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+
+    .modal { position:fixed; inset:0; background:rgba(0,0,0,0.35); backdrop-filter:blur(5px); display:flex; justify-content:center; align-items:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+    .modal.show { opacity:1; pointer-events:auto; }
+    .card { background:#fffdf7; padding:28px; border-radius:32px; text-align:center; max-width:380px; width:85%; border:2px solid #ffd699; box-shadow:0 8px 24px rgba(0,0,0,0.1); transform:scale(0.95); transition:transform 0.3s; }
+    .modal.show .card { transform:scale(1); }
+    .btn { background:#ffb74d; border:none; padding:12px 28px; border-radius:50px; color:#fff; font-weight:700; font-size:1rem; cursor:pointer; margin-top:16px; box-shadow:0 4px 0 #e69b30; transition:transform 0.1s, box-shadow 0.1s; }
+    .btn:active { transform:translateY(2px); box-shadow:0 2px 0 #e69b30; }
+    .rules { background:#fff4e0; border-radius:20px; padding:12px; text-align:left; margin:14px 0; font-size:0.9rem; line-height:1.6; }
+  </style>
+</head>
+<body>
+
+<div class="game-wrap">
+  <div class="ui-bar">
+    <div class="score-box">🏆 <span id="sc">0</span></div>
+    <div class="inv-track"><div id="invFill"></div></div>
+    <div class="score-box">⭐ 最高 <span id="hi">0</span></div>
+  </div>
+  <div class="arena" id="arena">
+    <div class="ground"></div>
+    <div id="rabbit"></div>
+  </div>
+  <div class="tip">🐇 点击画面 / 空格 / 触屏 → 向上跳跃 &nbsp;|&nbsp; 🥕⭐ 无敌加分 &nbsp;|&nbsp; 🌵 碰撞结束</div>
+</div>
+
+<div class="modal show" id="startModal">
+  <div class="card">
+    <h2>🐰 小兔快跑</h2>
+    <div class="rules">
+      ⬆️ 跳跃：点击屏幕 / 空格键 / 手机触屏<br>
+      🥕 胡萝卜：+5分 & 无敌 3 秒（稀有）<br>
+      ⭐ 星星：+12分 & 无敌 3 秒（极稀有）<br>
+      ⚠️ 碰到🌵仙人掌直接结束！
+    </div>
+    <button class="btn" id="btnStart">🚀 开始奔跑</button>
+  </div>
+</div>
+
+<div class="modal" id="endModal">
+  <div class="card">
+    <h2>💥 游戏结束</h2>
+    <p style="font-size:2.2rem; font-weight:800; margin:10px 0; color:#d84315;">得分：<span id="finalSc">0</span></p>
+    <button class="btn" id="btnRestart">🔄 再试一次</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const arena = $('arena'), rabbit = $('rabbit');
+  const scEl=$('sc'), hiEl=$('hi'), invEl=$('invFill');
+  const startM=$('startModal'), endM=$('endModal');
+  let active=false, score=0, high=localStorage.getItem('bHi')||0;
+  let speed=5, baseSpeed=5, frame=0, animId=null;
+  hiEl.textContent = high;
+
+  // 跳跃物理 (正速度向上，负重力下拉)
+  let yOff=0, vy=0, jumping=false;
+  const GRAVITY = -0.6;
+  const JUMP_VEL = 11.5;
+  const GROUND = 45;
+
+  // 实体管理
+  let obs=[], pups=[];
+  let inv=false, invEnd=0, invTotal=0, invTimer=null;
+  let pupCooldown = 0; // ✅ 道具生成冷却 (帧)
+
+  rabbit.innerHTML=`<svg viewBox="0 0 44 44" width="42" height="42"><circle cx="22" cy="24" r="13.5" fill="#FDE2E8" stroke="#E8B4C2" stroke-width="1"/><ellipse cx="14" cy="10" rx="5" ry="11.5" fill="#FDE2E8" stroke="#E8B4C2" stroke-width="1" transform="rotate(-18 14 10)"/><ellipse cx="30" cy="10" rx="5" ry="11.5" fill="#FDE2E8" stroke="#E8B4C2" stroke-width="1" transform="rotate(18 30 10)"/><ellipse cx="13.5" cy="10" rx="2.5" ry="7" fill="#FFC0D0" transform="rotate(-18 13.5 10)"/><ellipse cx="30.5" cy="10" rx="2.5" ry="7" fill="#FFC0D0" transform="rotate(18 30.5 10)"/><circle cx="17" cy="22" r="2.6" fill="#3E2A2A"/><circle cx="27" cy="22" r="2.6" fill="#3E2A2A"/><circle cx="17.8" cy="21" r="0.9" fill="#fff"/><circle cx="27.8" cy="21" r="0.9" fill="#fff"/><ellipse cx="22" cy="27" rx="2.5" ry="1.8" fill="#FF9FAA"/><circle cx="13" cy="29" r="2.6" fill="#FFB7C5" opacity="0.5"/><circle cx="31" cy="29" r="2.6" fill="#FFB7C5" opacity="0.5"/></svg>`;
+
+  function jump(){
+    if(!active || jumping) return;
+    jumping = true;
+    vy = JUMP_VEL;
+  }
+  function setInvBar(p){ invEl.style.width = Math.max(0, Math.min(100, p))+'%'; }
+
+  function addInv(sec){
+    if(!active) return;
+    if(inv){ invEnd = Math.max(invEnd, performance.now() + sec*1000); clearInterval(invTimer); }
+    else { inv=true; invTotal=sec; invEnd=performance.now()+sec*1000; rabbit.classList.add('rabbit-inv'); }
+    setInvBar(100);
+    invTimer = setInterval(()=>{
+      let rem = (invEnd - performance.now())/1000;
+      if(rem<=0){ inv=false; rabbit.classList.remove('rabbit-inv'); clearInterval(invTimer); setInvBar(0); }
+      else setInvBar((rem/invTotal)*100);
+    }, 50);
+  }
+
+  function spawn(){
+    if(!active) return;
+    const W = arena.clientWidth;
+    const r = Math.random();
+
+    // 障碍物 (32%)
+    if(r < 0.32){
+      let el = document.createElement('div'); el.className='obstacle'; el.innerHTML='🌵';
+      el.style.left = W+'px'; arena.appendChild(el);
+      obs.push({el, x:W});
+    }
+    // ✅ 道具平衡：仅 7% 概率 + 屏幕最多1个 + 冷却 90帧(~1.5秒)
+    if(r > 0.93 && pups.length < 1 && pupCooldown <= 0){
+      let isStar = Math.random()<0.2; // 星星更稀有 (20%)
+      let el = document.createElement('div');
+      el.className = 'powerup '+(isStar?'star':'carrot');
+      el.innerHTML = isStar?'⭐':'🥕';
+      el.style.left = (W+60)+'px';
+      arena.appendChild(el);
+      pupCooldown = 90; // ✅ 设置冷却
+      pups.push({el, x:W+60, star:isStar, sc:isStar?12:5, inv:3}); // ✅ 无敌改为3秒
+    }
+  }
+
+  function loop(ts){
+    if(!active) return;
+    animId = requestAnimationFrame(loop);
+    frame++;
+    if(pupCooldown > 0) pupCooldown--; // ✅ 冷却递减
+
+    // 物理跳跃
+    if(jumping){
+      yOff += vy; vy += GRAVITY;
+      if(yOff <= 0){ yOff=0; vy=0; jumping=false; }
+      rabbit.style.bottom = (GROUND + yOff) + 'px';
+    }
+
+    const rb = rabbit.getBoundingClientRect();
+    const rbHit = {l:rb.left+8, r:rb.right-8, t:rb.top+6, b:rb.bottom-4};
+
+    // 更新道具
+    for(let i=pups.length-1; i>=0; i--){
+      let p=pups[i]; p.x -= speed; p.el.style.left=p.x+'px';
+      if(p.x < -50){ p.el.remove(); pups.splice(i,1); continue; }
+      let pb=p.el.getBoundingClientRect();
+      if(rbHit.l<pb.right && rbHit.r>pb.left && rbHit.t<pb.bottom && rbHit.b>pb.top){
+        score += p.sc; updateSc();
+        addInv(p.inv);
+        showFloat(p.star?'⭐ +12':'🥕 +5', rb.left, rb.top-15, '#ff9800');
+        p.el.remove(); pups.splice(i,1);
+      }
+    }
+
+    // 更新障碍
+    for(let i=obs.length-1; i>=0; i--){
+      let o=obs[i]; o.x -= speed; o.el.style.left=o.x+'px';
+      if(o.x < -50){ o.el.remove(); obs.splice(i,1); continue; }
+      let ob=o.el.getBoundingClientRect();
+      if(rbHit.l<ob.right-6 && rbHit.r>ob.left+6 && rbHit.t<ob.bottom-5 && rbHit.b>ob.top+10){
+        if(inv){
+          o.el.style.transform='scale(0)'; o.el.style.opacity='0';
+          showFloat('💥 +3', o.x, GROUND+yOff-20, '#e53935');
+          score+=3; updateSc();
+          setTimeout(()=>o.el.remove(), 200); obs.splice(i,1);
+        } else { endGame(); return; }
+      }
+    }
+
+    speed = Math.min(baseSpeed + Math.floor(score/120)*0.4, 11);
+    if(frame % Math.max(45, 65-Math.floor(score/50)) === 0) spawn();
+  }
+
+  function updateSc(){
+    scEl.textContent = Math.floor(score);
+    if(score > high){ high=Math.floor(score); localStorage.setItem('bHi', high); hiEl.textContent=high; }
+  }
+  function showFloat(txt,x,y,c){
+    let d=document.createElement('div');
+    d.textContent=txt; d.style.cssText=`position:absolute;left:${x}px;top:${y}px;font-weight:800;color:${c};font-size:16px;z-index:20;pointer-events:none;`;
+    document.body.appendChild(d);
+    requestAnimationFrame(()=>{d.style.transition='all 0.5s';d.style.transform='translateY(-30px)';d.style.opacity='0';});
+    setTimeout(()=>d.remove(), 500);
+  }
+  function endGame(){
+    active=false; cancelAnimationFrame(animId); clearInterval(invTimer);
+    $('finalSc').textContent=Math.floor(score); endM.classList.add('show');
+  }
+  function reset(){
+    obs.forEach(o=>o.el.remove()); pups.forEach(p=>p.el.remove());
+    obs=[]; pups=[]; yOff=0; vy=0; jumping=false; speed=baseSpeed; score=0; frame=0; pupCooldown=0;
+    inv=false; rabbit.classList.remove('rabbit-inv'); setInvBar(0); clearInterval(invTimer);
+    updateSc(); rabbit.style.bottom=GROUND+'px';
+    active=true; endM.classList.remove('show');
+    animId=requestAnimationFrame(loop);
+  }
+
+  arena.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+  document.addEventListener('keydown', e => { if(e.code==='Space'){ e.preventDefault(); jump(); } });
+  $('btnStart').onclick=()=>{ startM.classList.remove('show'); reset(); };
+  $('btnRestart').onclick=()=>{ reset(); };
+
+  for(let i=0;i<20;i++){
+    let b=document.createElement('div');
+    b.style.cssText=`position:absolute;bottom:45px;left:${10+i*38+Math.random()*20}px;width:2px;height:${8+Math.random()*12}px;background:#a5d6a7;border-radius:2px;`;
+    arena.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🎵 旋律钢琴块 · 速度随歌曲循环递增</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f9e2cf 0%, #fddab5 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Quicksand', 'Segoe UI', 'Poppins', system-ui, -apple-system, sans-serif;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .game-container {
+            background: #fffaf2;
+            border-radius: 58px;
+            box-shadow: 0 28px 40px rgba(0, 0, 0, 0.12), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+            padding: 16px 14px 20px 14px;
+            transition: all 0.2s;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 40px;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            background-color: #fff5e8;
+            width: 100%;
+            height: auto;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 18px;
+            padding: 0 16px;
+        }
+
+        .score-box {
+            background: #fff0e0;
+            border-radius: 60px;
+            padding: 8px 20px;
+            box-shadow: inset 0 1px 3px #ffefdd, 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .score-box span:first-child {
+            font-weight: 700;
+            color: #c2855b;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        .score-box span:last-child {
+            font-size: 1.7rem;
+            font-weight: 800;
+            color: #f4a261;
+            margin-left: 12px;
+            text-shadow: 0 1px 0 white;
+        }
+
+        .best-box {
+            background: #fff0e0;
+            border-radius: 60px;
+            padding: 8px 20px;
+            font-weight: 700;
+            color: #e9a26c;
+        }
+
+        .best-box span {
+            font-size: 1.3rem;
+            font-weight: 800;
+            margin-left: 8px;
+            color: #f4a261;
+        }
+
+        .song-selector {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 12px 16px 12px;
+        }
+        .song-btn {
+            background: #fff2e4;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #b46f3a;
+            cursor: pointer;
+            transition: 0.1s;
+            font-family: inherit;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .song-btn.active {
+            background: #f9b571;
+            color: white;
+            box-shadow: 0 2px 8px #f9b57180;
+        }
+        .song-btn:active {
+            transform: scale(0.96);
+        }
+        .current-song-name {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #e28743;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+        .speed-info {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #b88a5c;
+            margin-top: 6px;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(253, 241, 226, 0.96);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.3s ease;
+        }
+
+        .overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+            visibility: hidden;
+        }
+
+        .rule-card {
+            background: #fffcf5;
+            max-width: 320px;
+            width: 85%;
+            padding: 28px 22px 32px;
+            border-radius: 64px;
+            text-align: center;
+            box-shadow: 0 24px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid #ffe2b5;
+        }
+
+        .rule-card h2 {
+            font-size: 1.9rem;
+            background: linear-gradient(135deg, #f7b87a, #e68a3e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .rule-list {
+            text-align: left;
+            margin: 20px 0;
+            padding-left: 20px;
+            color: #b46f3a;
+            font-weight: 600;
+            line-height: 1.7;
+        }
+
+        .rule-list li {
+            margin: 12px 0;
+        }
+
+        .btn {
+            background: #ffd19b;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 60px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #7b4a2a;
+            box-shadow: 0 5px 0 #ca985f;
+            cursor: pointer;
+            transition: 0.07s linear;
+            font-family: inherit;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #ca985f;
+        }
+
+        .restart-btn {
+            background: #ffc48a;
+            margin-top: 12px;
+            padding: 10px 28px;
+            font-size: 1rem;
+        }
+
+        .end-score {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #e28743;
+            margin: 12px 0;
+        }
+
+        footer {
+            font-size: 11px;
+            text-align: center;
+            margin-top: 16px;
+            color: #b46f3a;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-header">
+        <div class="score-box">
+            <span>🎵 旋律积分</span>
+            <span id="scoreValue">0</span>
+        </div>
+        <div class="best-box">
+            🏆 最高分 <span id="bestScore">0</span>
+        </div>
+    </div>
+
+    <div class="song-selector" id="songSelector">
+        <button class="song-btn" data-song="twinkle">✨ 小星星</button>
+        <button class="song-btn" data-song="twoTigers">🐯 两只老虎</button>
+        <button class="song-btn" data-song="happyBirth">🎂 生日快乐</button>
+        <button class="song-btn" data-song="littleBee">🐝 小蜜蜂</button>
+        <button class="song-btn" data-song="mary">🐑 玛丽有只小羊羔</button>
+    </div>
+    <div class="current-song-name" id="currentSongName">🎼 当前歌曲：小星星</div>
+    <div class="speed-info" id="speedInfo">⚡ 下落速度：1.20  (每两遍循环加速)</div>
+
+    <canvas id="pianoCanvas" width="400" height="600" style="width:100%; height:auto; max-width:500px; aspect-ratio:400/600"></canvas>
+    <footer>🎹 点击黑块弹奏旋律 | 每完整演奏两遍歌曲 → 速度提升</footer>
+</div>
+
+<!-- 规则界面 -->
+<div id="rulesOverlay" class="overlay">
+    <div class="rule-card">
+        <h2>🎵 旋律钢琴块 🎶</h2>
+        <ul class="rule-list">
+            <li>🎵 黑块按【所选歌曲】音符顺序下落，点击奏响旋律</li>
+            <li>🔄 歌曲会循环播放 → 每完整演奏两遍，下落速度提升一次</li>
+            <li>❌ 极少量白色块 → 点到立刻结束游戏</li>
+            <li>⏳ 漏掉黑块 → 演奏终止</li>
+            <li>🎼 可随时切换歌曲（将重置游戏）</li>
+        </ul>
+        <button class="btn" id="startGameBtn">🎹 开始演奏 🎹</button>
+    </div>
+</div>
+
+<!-- 游戏结束界面 -->
+<div id="gameoverOverlay" class="overlay hidden">
+    <div class="rule-card">
+        <h2>🎶 演奏结束</h2>
+        <div class="end-score" id="finalScoreSpan">0</div>
+        <p style="color:#c68656; margin:10px 0;">再弹一遍，挑战更高速度～</p>
+        <button class="btn restart-btn" id="restartGameBtn">🔄 重新演奏</button>
+    </div>
+</div>
+
+<script>
+(function(){
+    // --------------------------------------------------------------
+    // 1. 歌曲库 (音符序列，0~3 对应四个音高 C D E G)
+    // --------------------------------------------------------------
+    const SONGS = {
+        twinkle: {
+            name: "✨ 小星星",
+            notes: [
+                0,0,1,1,0,0,3, 0,0,1,1,0,0,3,
+                2,2,1,1,0, 2,2,1,1,0,
+                0,0,1,1,0,0,3, 0,0,1,1,0,0,3
+            ]
+        },
+        twoTigers: {
+            name: "🐯 两只老虎",
+            notes: [
+                0,1,2,0, 0,1,2,0,
+                2,3,2,2,3,2,
+                0,1,2,0, 0,1,2,0,
+                2,3,2,2,3,2,
+                0,1,2,0
+            ]
+        },
+        happyBirth: {
+            name: "🎂 生日快乐",
+            notes: [
+                0,0,1,0,2,1, 0,0,1,0,3,2,
+                0,0,4,4,3,2,1, 0,0,1,0,3,2,
+                0,0,4,4,3,2,1
+            ].map(n => n % 4)
+        },
+        littleBee: {
+            name: "🐝 小蜜蜂",
+            notes: [
+                0,2,2,2,1,1,1,2,2,2,1,1,1,
+                0,0,0, 2,2,2,1,1,1,2,2,2,1,1,1,
+                0,0,0
+            ]
+        },
+        mary: {
+            name: "🐑 玛丽有只小羊羔",
+            notes: [
+                1,2,2,2,1,0,0,1,0,0,1,0,0,
+                1,0,0,1,2,2,2,1,0,0,1,0,0,
+                1,0,0,1,2,2,2,1,0,0
+            ]
+        }
+    };
+
+    let currentSongId = "twinkle";
+    let currentSongNotes = SONGS.twinkle.notes;
+    let songLength = currentSongNotes.length;
+    let melodyIndex = 0;          // 已消耗的黑块总数（用于循环轮数计算）
+    let songLoopCount = 0;        // 完整演奏完的歌曲轮数 (每完整演奏完一轮+1)
+    let lastSpeedIncreaseLoop = 0; // 上一次增加速度时的轮数（防止重复增加）
+
+    // --------------------------------------------------------------
+    // 2. 游戏核心变量
+    // --------------------------------------------------------------
+    const canvas = document.getElementById('pianoCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 400;
+    canvas.height = 600;
+    let blockWidth = canvas.width / 4;
+
+    const COLS = 4;
+    const BLOCK_HEIGHT = 80;
+    let blocks = [];
+    let score = 0;
+    const BASE_SPEED = 1.20;
+    let currentSpeed = BASE_SPEED;
+    const MAX_SPEED = 2.8;        // 最快下落速度
+    let gameRunning = false;
+    let animationId = null;
+
+    let bestScore = localStorage.getItem('melodyPianoBest') ? parseInt(localStorage.getItem('melodyPianoBest')) : 0;
+    document.getElementById('bestScore').innerText = bestScore;
+
+    // 音频相关
+    let audioCtx = null;
+    let gainNode = null;
+    function initAudio() {
+        if (audioCtx) return;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            gainNode = audioCtx.createGain();
+            gainNode.gain.value = 0.22;
+            gainNode.connect(audioCtx.destination);
+        } catch(e) { console.warn("音频不支持"); }
+    }
+
+    function playMelodyNote(colIndex) {
+        if (!audioCtx || !gameRunning) return;
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(e=>console.log);
+            return;
+        }
+        const PIANO_NOTES = [523.25, 587.33, 659.25, 783.99];
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = PIANO_NOTES[colIndex % 4];
+        osc.connect(gainNode);
+        gainNode.gain.setValueAtTime(0.26, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.35);
+    }
+
+    // --------------------------------------------------------------
+    // 3. 速度更新：基于歌曲循环轮数 (每完整两遍加速)
+    // --------------------------------------------------------------
+    function updateSpeedByLoopCount() {
+        // 每完成两整轮（songLoopCount 为2的倍数且大于上次增加时的轮数）
+        if (songLoopCount >= 2 && songLoopCount % 2 === 0 && songLoopCount > lastSpeedIncreaseLoop) {
+            let newSpeed = currentSpeed + 0.22;
+            currentSpeed = Math.min(newSpeed, MAX_SPEED);
+            lastSpeedIncreaseLoop = songLoopCount;
+            // 更新UI显示速度
+            document.getElementById('speedInfo').innerHTML = `⚡ 下落速度：${currentSpeed.toFixed(2)}  (每两遍循环加速)`;
+        }
+    }
+
+    // 重置速度相关变量 (开始新游戏或切换歌曲时)
+    function resetSpeedByLoop() {
+        currentSpeed = BASE_SPEED;
+        songLoopCount = 0;
+        lastSpeedIncreaseLoop = 0;
+        document.getElementById('speedInfo').innerHTML = `⚡ 下落速度：${currentSpeed.toFixed(2)}  (每两遍循环加速)`;
+    }
+
+    // 检测并更新轮数 (每次成功演奏一个黑块后调用)
+    function checkSongLoopAndSpeed() {
+        // 计算已经完整演奏的歌曲轮数 = Math.floor(melodyIndex / songLength)
+        let newLoopCount = Math.floor(melodyIndex / songLength);
+        if (newLoopCount > songLoopCount) {
+            songLoopCount = newLoopCount;
+            updateSpeedByLoopCount();
+        }
+    }
+
+    // --------------------------------------------------------------
+    // 4. 块生成逻辑 (黑块严格按歌曲序列，白块随机且不消耗序列)
+    // --------------------------------------------------------------
+    function createBlock(yPos) {
+        // 黑块概率 90% (极少白块增加挑战，但不影响旋律序列)
+        const isBlack = Math.random() < 0.90;
+        let col;
+        if (isBlack) {
+            // 黑块按照当前歌曲音符序列获取列，并推进旋律索引
+            col = currentSongNotes[melodyIndex % songLength];
+            melodyIndex++;
+        } else {
+            // 白块随机列，不消耗旋律索引
+            col = Math.floor(Math.random() * COLS);
+        }
+        return {
+            col: col,
+            type: isBlack ? 'black' : 'white',
+            y: yPos,
+        };
+    }
+
+    // 重置整个块队列（全部从顶部外生成）
+    function resetBlocks() {
+        blocks = [];
+        // 重置旋律索引和歌曲轮数（速度会通过 resetSpeedByLoop 重置，注意顺序）
+        melodyIndex = 0;
+        songLoopCount = 0;
+        lastSpeedIncreaseLoop = 0;
+        let startY = -BLOCK_HEIGHT;
+        // 生成足够数量的块（10个），全部在屏幕上方外部
+        for (let i = 0; i < 10; i++) {
+            blocks.push(createBlock(startY - i * BLOCK_HEIGHT * 1.1));
+        }
+    }
+
+    // 向队列尾部添加新块（保持数量稳定）
+    function addNewBlock() {
+        if (blocks.length === 0) return;
+        const topMostY = Math.min(...blocks.map(b => b.y));
+        blocks.push(createBlock(topMostY - BLOCK_HEIGHT * 1.1));
+    }
+
+    // --------------------------------------------------------------
+    // 5. 游戏逻辑 (移动 + 漏块检测)
+    // --------------------------------------------------------------
+    function updateBlocksAndMiss() {
+        let missed = false;
+        for (let i = blocks.length-1; i >= 0; i--) {
+            const b = blocks[i];
+            b.y += currentSpeed;
+            // 黑块完全超出底部 → 漏掉
+            if (b.type === 'black' && b.y > canvas.height + 20) {
+                missed = true;
+                break;
+            }
+            // 移除超出底部太远的块，并补充顶部新块
+            if (b.y > canvas.height + BLOCK_HEIGHT * 2) {
+                blocks.splice(i, 1);
+                addNewBlock();
+            }
+        }
+        if (missed) {
+            endGame();
+            return false;
+        }
+        return true;
+    }
+
+    // 绘制游戏 (马卡龙风格，保留旋律提示)
+    function drawGame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bgGrad.addColorStop(0, "#fff9f2");
+        bgGrad.addColorStop(1, "#fff0e6");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i <= COLS; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * blockWidth, 0);
+            ctx.lineTo(i * blockWidth, canvas.height);
+            ctx.strokeStyle = i === 0 || i === COLS ? "#e6a96c" : "#ffddbb";
+            ctx.lineWidth = i === 0 || i === COLS ? 2 : 1.2;
+            ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height - 100);
+        ctx.lineTo(canvas.width, canvas.height - 100);
+        ctx.strokeStyle = "#e68a3e";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 8]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let b of blocks) {
+            const x = b.col * blockWidth;
+            const y = b.y;
+            if (y + BLOCK_HEIGHT < 0 || y > canvas.height) continue;
+
+            if (b.type === 'black') {
+                const grad = ctx.createLinearGradient(x, y, x + blockWidth, y + BLOCK_HEIGHT);
+                grad.addColorStop(0, "#7b6c8e");
+                grad.addColorStop(0.5, "#4f3f62");
+                grad.addColorStop(1, "#3d2f4d");
+                ctx.fillStyle = grad;
+            } else {
+                const grad = ctx.createLinearGradient(x, y, x, y + BLOCK_HEIGHT);
+                grad.addColorStop(0, "#fff5ea");
+                grad.addColorStop(1, "#ffe6d0");
+                ctx.fillStyle = grad;
+            }
+
+            ctx.beginPath();
+            ctx.roundRect(x + 2, y + 2, blockWidth - 4, BLOCK_HEIGHT - 4, 8);
+            ctx.fill();
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            if (b.type === 'black') {
+                ctx.fillStyle = "#e2d5f0";
+                ctx.font = `bold ${Math.min(24, blockWidth * 0.3)}px "Segoe UI"`;
+                ctx.fillText("🎵", x + blockWidth/2, y + BLOCK_HEIGHT/2);
+            } else {
+                ctx.fillStyle = "#fbc8a6";
+                ctx.font = `18px "Segoe UI"`;
+                ctx.fillText("🍰", x + blockWidth/2, y + BLOCK_HEIGHT/2);
+            }
+            ctx.strokeStyle = b.type === 'black' ? "#8b7c9e" : "#ffe1bf";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+        ctx.fillStyle = "#e68a3e";
+        ctx.globalAlpha = 0.25;
+        for (let i = 0; i < COLS; i++) {
+            ctx.fillRect(i * blockWidth, 0, blockWidth, 4);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 点击处理 (黑块得分，白块结束)
+    function handleTap(e) {
+        if (!gameRunning) return;
+        e.preventDefault();
+        let clientX, clientY;
+        if (e.touches) {
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const canvasX = (clientX - rect.left) * scaleX;
+        const canvasY = (clientY - rect.top) * scaleY;
+        const clickedCol = Math.floor(canvasX / blockWidth);
+
+        for (let i = 0; i < blocks.length; i++) {
+            const b = blocks[i];
+            const top = b.y;
+            const bottom = b.y + BLOCK_HEIGHT;
+            if (canvasY >= top && canvasY <= bottom && clickedCol === b.col) {
+                if (b.type === 'black') {
+                    // 正确点击黑块: 加分、播放音符、移除块并补充
+                    score++;
+                    document.getElementById('scoreValue').innerText = score;
+                    playMelodyNote(b.col);
+                    blocks.splice(i, 1);
+                    addNewBlock();
+                    // 重要：检查歌曲循环轮数，决定是否加速
+                    checkSongLoopAndSpeed();
+                } else {
+                    endGame();
+                }
+                return;
+            }
+        }
+    }
+
+    // 结束游戏
+    function endGame() {
+        if (!gameRunning) return;
+        gameRunning = false;
+        cancelAnimationFrame(animationId);
+        if (score > bestScore) {
+            bestScore = score;
+            localStorage.setItem('melodyPianoBest', bestScore);
+            document.getElementById('bestScore').innerText = bestScore;
+        }
+        document.getElementById('finalScoreSpan').innerText = score;
+        document.getElementById('gameoverOverlay').classList.remove('hidden');
+    }
+
+    // 开始游戏 (重置所有状态)
+    function startGame() {
+        initAudio();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(e=>console.log);
+        }
+        document.getElementById('rulesOverlay').classList.add('hidden');
+        document.getElementById('gameoverOverlay').classList.add('hidden');
+
+        score = 0;
+        document.getElementById('scoreValue').innerText = "0";
+
+        // 重置速度相关（基于循环轮数）
+        resetSpeedByLoop();
+        // 重置旋律索引和歌曲队列（注意顺序：重置索引后再生成块）
+        melodyIndex = 0;
+        songLoopCount = 0;
+        lastSpeedIncreaseLoop = 0;
+        blocks = [];
+        let startY = -BLOCK_HEIGHT;
+        for (let i = 0; i < 10; i++) {
+            blocks.push(createBlock(startY - i * BLOCK_HEIGHT * 1.1));
+        }
+
+        gameRunning = true;
+        drawGame();
+        if (animationId) cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // 主循环
+    function gameLoop() {
+        if (!gameRunning) return;
+        const ok = updateBlocksAndMiss();
+        if (ok) {
+            drawGame();
+            animationId = requestAnimationFrame(gameLoop);
+        } else {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+    }
+
+    // --------------------------------------------------------------
+    // 6. 歌曲切换逻辑 (切换时重置所有游戏状态，回到规则界面)
+    // --------------------------------------------------------------
+    function switchSong(songId) {
+        if (!SONGS[songId]) return;
+        currentSongId = songId;
+        currentSongNotes = SONGS[songId].notes;
+        songLength = currentSongNotes.length;
+
+        document.querySelectorAll('.song-btn').forEach(btn => {
+            if (btn.dataset.song === songId) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+        document.getElementById('currentSongName').innerHTML = `🎼 当前歌曲：${SONGS[songId].name}`;
+
+        // 如果游戏正在进行中，强制结束并显示规则界面，让用户重新点击开始
+        if (gameRunning) {
+            gameRunning = false;
+            cancelAnimationFrame(animationId);
+            document.getElementById('rulesOverlay').classList.remove('hidden');
+            document.getElementById('gameoverOverlay').classList.add('hidden');
+        }
+        // 重置所有数据（包括旋律索引、速度、分数等）
+        score = 0;
+        document.getElementById('scoreValue').innerText = "0";
+        melodyIndex = 0;
+        songLoopCount = 0;
+        lastSpeedIncreaseLoop = 0;
+        currentSpeed = BASE_SPEED;
+        document.getElementById('speedInfo').innerHTML = `⚡ 下落速度：${currentSpeed.toFixed(2)}  (每两遍循环加速)`;
+        // 重置块队列并重绘欢迎界面
+        blocks = [];
+        drawWelcomeScreen();
+    }
+
+    // 欢迎界面静态绘图
+    function drawWelcomeScreen() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bgGrad.addColorStop(0, "#fff9f2");
+        bgGrad.addColorStop(1, "#fff0e6");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#e68a3e";
+        ctx.font = "bold 26px 'Quicksand'";
+        ctx.textAlign = "center";
+        ctx.fillText("🎵 旋律钢琴块 🎵", canvas.width/2, 260);
+        ctx.fillStyle = "#c68656";
+        ctx.font = "16px 'Quicksand'";
+        ctx.fillText(`当前歌曲：${SONGS[currentSongId].name}`, canvas.width/2, 310);
+        ctx.font = "13px 'Quicksand'";
+        ctx.fillText("每完整两遍 → 速度提升", canvas.width/2, 350);
+    }
+
+    // --------------------------------------------------------------
+    // 7. 事件绑定与初始化
+    // --------------------------------------------------------------
+    function bindEvents() {
+        canvas.addEventListener('mousedown', handleTap);
+        canvas.addEventListener('touchstart', handleTap, { passive: false });
+        canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+        document.getElementById('startGameBtn').addEventListener('click', startGame);
+        document.getElementById('restartGameBtn').addEventListener('click', startGame);
+
+        document.querySelectorAll('.song-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const songId = btn.dataset.song;
+                switchSong(songId);
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            blockWidth = canvas.width / 4;
+            if (!gameRunning && !document.getElementById('rulesOverlay').classList.contains('hidden')) {
+                drawWelcomeScreen();
+            } else if (gameRunning) {
+                drawGame();
+            } else if (!gameRunning && document.getElementById('gameoverOverlay').classList.contains('hidden')) {
+                drawWelcomeScreen();
+            }
+        });
+    }
+
+    function init() {
+        bindEvents();
+        drawWelcomeScreen();
+        document.getElementById('bestScore').innerText = bestScore;
+        document.querySelector('.song-btn[data-song="twinkle"]').classList.add('active');
+        document.getElementById('currentSongName').innerHTML = `🎼 当前歌曲：${SONGS.twinkle.name}`;
+        songLength = currentSongNotes.length;
+        blocks = [];
+    }
+
+    // 辅助方法: roundRect
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            this.moveTo(x+r, y);
+            this.lineTo(x+w-r, y);
+            this.quadraticCurveTo(x+w, y, x+w, y+r);
+            this.lineTo(x+w, y+h-r);
+            this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+            this.lineTo(x+r, y+h);
+            this.quadraticCurveTo(x, y+h, x, y+h-r);
+            this.lineTo(x, y+r);
+            this.quadraticCurveTo(x, y, x+r, y);
+            return this;
+        };
+    }
+
+    init();
+})();
+</script>
+</body>
+</html>
