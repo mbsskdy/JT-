@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-  <title>🍬 JT的游戏小屋 🎵 </title>
+  <title>🍬 JT的游戏小屋 🎵</title>
   <style>
     * {
       margin: 0;
@@ -175,7 +175,7 @@
       overflow: hidden;
       position: relative;
       min-height: 320px;
-      background-size: contain;
+      background-size: cover;
       background-position: center center;
       background-repeat: no-repeat;
       background-color: #FFEDE3;
@@ -594,7 +594,7 @@
       100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
     }
 
-    /* 🐶 自定义小狗宠物（使用您提供的图片） */
+    /* 🐶 自定义小狗宠物 */
     .pet-helper {
       position: fixed;
       bottom: 24px;
@@ -609,10 +609,6 @@
       transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
       animation: bounceSoft 2s infinite;
       background-color: #FFD9B5;
-    }
-    .pet-helper::before,
-    .pet-helper::after {
-      display: none;
     }
     .pet-helper:hover {
       transform: scale(1.08);
@@ -678,7 +674,7 @@
     <button class="logout-btn hidden" id="logoutBtn">退出</button>
   </div>
 
-  <div class="hero-illustration" id="heroIllustration" style="background-image: url('头图插画.jpg');"></div>
+  <div class="hero-illustration" id="heroIllustration" style="background-image: url('头图插画jpg');"></div>
 
   <div class="footprint-panel">
     <div class="footprint-title">
@@ -707,14 +703,14 @@
     </div>
     <div class="carousel-container" id="carouselClickArea">
       <div class="carousel-track" id="carouselTrack">
-        <div class="carousel-slide"><img src="钢琴块图标.jpg" alt="钢琴块" loading="lazy"></div>
-        <div class="carousel-slide"><img src="马卡龙2048图标.jpg" alt="马卡龙2048" loading="lazy"></div>
-        <div class="carousel-slide"><img src="马卡龙俄罗斯方块图标.jpg" alt="俄罗斯方块" loading="lazy"></div>
-        <div class="carousel-slide"><img src="马卡龙迷宫图标.jpg" alt="马卡龙迷宫" loading="lazy"></div>
-        <div class="carousel-slide"><img src="迷你农场图标.jpg" alt="迷你农场" loading="lazy"></div>
-        <div class="carousel-slide"><img src="贪吃蛇图标.jpg" alt="贪吃蛇" loading="lazy"></div>
-        <div class="carousel-slide"><img src="消灭大西瓜图标.jpg" alt="消灭大西瓜" loading="lazy"></div>
-        <div class="carousel-slide"><img src="小兔快跑图标.jpg" alt="小兔快跑" loading="lazy"></div>
+        <div class="carousel-slide"><img src="钢琴块图标jpg" alt="钢琴块" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🎹%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="马卡龙2048图标.jpg" alt="马卡龙2048" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🍬%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="马卡龙俄罗斯方块图标.jpg" alt="俄罗斯方块" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🧩%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="马卡龙迷宫图标.jpg" alt="马卡龙迷宫" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🌀%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="迷你农场图标jpg" alt="迷你农场" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🌾%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="贪吃蛇图标jpg" alt="贪吃蛇" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🐍%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="消灭大西瓜图标jpg" alt="消灭大西瓜" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🍉%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
+        <div class="carousel-slide"><img src="小兔快跑图标.jpg" alt="小兔快跑" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23FFE5DD%22%2F%3E%3Ctext%20x%3D%2250%22%20y%3D%2255%22%20font-size%3D%2240%22%20text-anchor%3D%22middle%22%3E🐇%3C%2Ftext%3E%3C%2Fsvg%3E'"></div>
       </div>
       <button class="carousel-btn prev" id="prevBtn">‹</button>
       <button class="carousel-btn next" id="nextBtn">›</button>
@@ -765,13 +761,13 @@
 <script>
 (function() {
   const games = [
-    { name: "旋律钢琴块", fileName: "钢琴块.html", img: "钢琴块图标.jpg", desc: "跟随经典歌曲点击黑块，速度随循环递增" },
+    { name: "旋律钢琴块", fileName: "钢琴块.html", img: "钢琴块图标jpg", desc: "跟随经典歌曲点击黑块，速度随循环递增" },
     { name: "马卡龙2048", fileName: "马卡龙2048.html", img: "马卡龙2048图标.jpg", desc: "甜蜜数字合成，方向键/WASD移动" },
     { name: "马卡龙方块", fileName: "马卡龙俄罗斯方块.html", img: "马卡龙俄罗斯方块图标.jpg", desc: "经典俄罗斯方块 + 软萌皮肤" },
     { name: "马卡龙迷宫", fileName: "马卡龙迷宫.html", img: "马卡龙迷宫图标.jpg", desc: "方向键移动软糖小人，抵达爱心终点" },
-    { name: "迷你农场", fileName: "迷你农场.html", img: "迷你农场图标.jpg", desc: "播种、浇水、收成！经营小农场" },
-    { name: "贪吃蛇", fileName: "贪吃蛇.html", img: "贪吃蛇图标.jpg", desc: "三种可爱皮肤，吃到红果变长" },
-    { name: "消灭大西瓜", fileName: "消灭大西瓜.html", img: "消灭大西瓜图标.jpg", desc: "合成大西瓜！相同水果碰撞进化" },
+    { name: "迷你农场", fileName: "迷你农场.html", img: "迷你农场图标jpg", desc: "播种、浇水、收成！经营小农场" },
+    { name: "贪吃蛇", fileName: "贪吃蛇.html", img: "贪吃蛇图标jpg", desc: "三种可爱皮肤，吃到红果变长" },
+    { name: "消灭大西瓜", fileName: "消灭大西瓜.html", img: "消灭大西瓜图标jpg", desc: "合成大西瓜！相同水果碰撞进化" },
     { name: "小兔快跑", fileName: "小兔快跑.html", img: "小兔快跑图标.jpg", desc: "点击/空格跳跃，躲开仙人掌" }
   ];
 
@@ -971,7 +967,6 @@
 
   // ----- 修复核心：登录/注册切换（事件委托，稳定可靠）-----
   function openAuthModal() {
-    // 重置表单
     document.getElementById('nicknameInput').value = '';
     document.getElementById('passwordInput').value = '';
     if(document.getElementById('confirmPasswordInput')) document.getElementById('confirmPasswordInput').value = '';
@@ -979,7 +974,6 @@
     const firstAvatar = document.querySelector('.avatar-opt');
     if(firstAvatar) firstAvatar.classList.add('selected');
 
-    // 根据 isLoginMode 改变界面
     const modalTitle = document.getElementById('modalTitle');
     const confirmGroup = document.getElementById('confirmPasswordGroup');
     const switchTextDiv = document.getElementById('switchModeText');
@@ -995,7 +989,6 @@
     document.getElementById('authModal').classList.remove('hidden');
   }
 
-  // 处理登录/注册提交
   function handleAuth() {
     const nickname = document.getElementById('nicknameInput').value.trim();
     const password = document.getElementById('passwordInput').value.trim();
@@ -1071,14 +1064,78 @@
     startAutoPlay(); container.addEventListener('mouseenter', () => { if (autoTimer) clearInterval(autoTimer); }); container.addEventListener('mouseleave', startAutoPlay);
   }
 
-  // 音乐
+  // 音乐：优化为首次点击页面任意位置时尝试播放
   function initMusic() {
-    const musicBtn = document.getElementById('musicToggleBtn'); const audio = new Audio('./背景音乐.mp3'); audio.loop = true; audio.preload = 'auto'; let musicActive = false; audio.muted = true; audio.play().catch(()=>{});
-    function updateIcon() { if (musicActive) { musicBtn.innerHTML = '🎵'; musicBtn.classList.add('playing'); } else { musicBtn.innerHTML = '🔇'; musicBtn.classList.remove('playing'); } }
-    function startMusic() { audio.muted = false; if (audio.paused) { audio.play().then(() => { musicActive = true; updateIcon(); }).catch(() => { musicActive = false; updateIcon(); const tip = document.createElement('div'); tip.className = 'music-tooltip'; tip.innerText = '🎵 点击一下按钮即可播放 🎵'; document.body.appendChild(tip); setTimeout(() => tip.remove(), 2500); }); } else { musicActive = true; updateIcon(); } }
-    function stopMusic() { audio.pause(); audio.muted = true; musicActive = false; updateIcon(); }
-    musicBtn.onclick = (e) => { e.stopPropagation(); musicActive ? stopMusic() : startMusic(); };
-    setTimeout(() => { if (!musicActive) { const tip = document.createElement('div'); tip.className = 'music-tooltip'; tip.innerText = '🎶 点击右下角播放专属BGM 🍰'; document.body.appendChild(tip); setTimeout(() => tip.remove(), 4000); } }, 800);
+    const musicBtn = document.getElementById('musicToggleBtn');
+    const audio = new Audio('./背景音乐.mp3');
+    audio.loop = true;
+    audio.preload = 'auto';
+    let musicActive = false;
+    let playAttempted = false;
+
+    function updateIcon() {
+      if (musicActive) {
+        musicBtn.innerHTML = '🎵';
+        musicBtn.classList.add('playing');
+      } else {
+        musicBtn.innerHTML = '🔇';
+        musicBtn.classList.remove('playing');
+      }
+    }
+
+    function startMusic() {
+      if (musicActive) return;
+      audio.muted = false;
+      audio.play().then(() => {
+        musicActive = true;
+        updateIcon();
+      }).catch(() => {
+        // 静默失败，保留按钮可点击
+      });
+    }
+
+    function stopMusic() {
+      audio.pause();
+      audio.muted = true;
+      musicActive = false;
+      updateIcon();
+    }
+
+    musicBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (musicActive) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    };
+
+    // 页面任意点击尝试播放一次（解决浏览器自动播放策略）
+    const tryAutoPlay = () => {
+      if (!playAttempted) {
+        playAttempted = true;
+        audio.muted = false;
+        audio.play().then(() => {
+          musicActive = true;
+          updateIcon();
+          document.removeEventListener('click', tryAutoPlay);
+          document.removeEventListener('touchstart', tryAutoPlay);
+        }).catch(() => {});
+      }
+    };
+    document.addEventListener('click', tryAutoPlay);
+    document.addEventListener('touchstart', tryAutoPlay);
+
+    // 延迟显示提示（如果未自动播放）
+    setTimeout(() => {
+      if (!musicActive && !playAttempted) {
+        const tip = document.createElement('div');
+        tip.className = 'music-tooltip';
+        tip.innerText = '🎶 点击右下角按钮播放专属BGM 🍰';
+        document.body.appendChild(tip);
+        setTimeout(() => tip.remove(), 4000);
+      }
+    }, 800);
   }
 
   // 糖果雨
@@ -1086,7 +1143,7 @@
   function createCandy(x, y) { const candy = document.createElement('div'); candy.className = 'candy'; candy.innerText = candies[Math.floor(Math.random() * candies.length)]; candy.style.fontSize = (24 + Math.random() * 20) + 'px'; candy.style.left = (x - 12) + 'px'; candy.style.top = (y - 12) + 'px'; candy.style.animation = `fall ${1 + Math.random() * 1.5}s linear forwards`; document.body.appendChild(candy); setTimeout(() => candy.remove(), 2000); }
   document.addEventListener('click', (e) => createCandy(e.clientX, e.clientY));
 
-  const heroBg = document.getElementById('heroIllustration'); const bgImg = new Image(); bgImg.onerror = () => { heroBg.style.backgroundImage = "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20300%22%3E%3Crect%20width%3D%22800%22%20height%3D%22300%22%20fill%3D%22%23FDD9E1%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20font-size%3D%2260%22%20text-anchor%3D%22middle%22%20dy%3D%22.3em%22%20fill%3D%22%23D96F8F%22%3E🍰JT游戏小屋🍬%3C%2Ftext%3E%3C%2Fsvg%3E')"; }; bgImg.src = '头图插画.jpg';
+  const heroBg = document.getElementById('heroIllustration'); const bgImg = new Image(); bgImg.onerror = () => { heroBg.style.backgroundImage = "url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20300%22%3E%3Crect%20width%3D%22800%22%20height%3D%22300%22%20fill%3D%22%23FDD9E1%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20font-size%3D%2260%22%20text-anchor%3D%22middle%22%20dy%3D%22.3em%22%20fill%3D%22%23D96F8F%22%3E🍰JT游戏小屋🍬%3C%2Ftext%3E%3C%2Fsvg%3E')"; }; bgImg.src = '头图插画jpg';
 
   let currentTheme = 'macaron';
   function setTheme(theme) { document.body.classList.remove('theme-macaron', 'theme-lavender', 'theme-sunshine'); if (theme === 'macaron') document.body.classList.add('theme-macaron'); else if (theme === 'lavender') document.body.classList.add('theme-lavender'); else if (theme === 'sunshine') document.body.classList.add('theme-sunshine'); currentTheme = theme; localStorage.setItem('gameTheme', theme); }
@@ -1104,7 +1161,6 @@
     renderFootprint();
     initPetHandler();
 
-    // 事件绑定
     document.getElementById('openLoginBtn').onclick = () => { isLoginMode = true; openAuthModal(); };
     document.getElementById('logoutBtn').onclick = () => logout();
     document.getElementById('authSubmitBtn').onclick = () => handleAuth();
@@ -1119,7 +1175,6 @@
     const authModal = document.getElementById('authModal');
     authModal.addEventListener('click', (e) => { if (e.target === authModal) authModal.classList.add('hidden'); });
 
-    // 🔥 关键修复：通过事件委托监听切换按钮（避免动态绑定失效）
     authModal.addEventListener('click', (e) => {
       const switchBtn = e.target.closest('#switchModeBtn');
       if (switchBtn) {
